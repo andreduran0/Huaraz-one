@@ -533,7 +533,7 @@ const BusinessDetailPage: React.FC = () => {
           </div>
         )}
 
-        {/* RELATO CULTURAL (si el negocio lo completó en /socios) */}
+    {/* RELATO CULTURAL (si el negocio lo completó en /socios) */}
         {culturalDescriptionText && (
           <div className="bg-white dark:bg-slate-900 rounded-[3.5rem] p-10 md:p-14 shadow-sm border border-slate-100 dark:border-slate-800 space-y-4">
             <p className="text-[10px] font-black text-[#F58220] uppercase tracking-[0.5em] flex items-center gap-3">
@@ -545,7 +545,6 @@ const BusinessDetailPage: React.FC = () => {
             </p>
           </div>
         )}
-
         {/* SECCIÓN: LA CARTA / CATÁLOGO / HABITACIONES / TOURS */}
         {hasAnyMenu && (
           <div className="space-y-10 animate-fadeIn">
