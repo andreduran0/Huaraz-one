@@ -737,8 +737,7 @@ const BusinessDetailPage: React.FC = () => {
             </div>
           </div>
         )}
-
-        {/* TESTIMONIOS */}
+{/* TESTIMONIOS */}
         <div id="review-section" className="pt-10">
           <TestimonialsList businessId={business.id} />
         </div>
@@ -754,8 +753,7 @@ const BusinessDetailPage: React.FC = () => {
           <TestimonialForm businessId={business.id} />
         </div>
 
-      </div>
-      {/* SITIO WEB O RED SOCIAL PRINCIPAL */}
+        {/* SITIO WEB O RED SOCIAL PRINCIPAL */}
         {displayWebsite && (
           <div className="flex justify-center pt-4">
             <a
@@ -785,12 +783,13 @@ const BusinessDetailPage: React.FC = () => {
                   ? 'Ver en TikTok'
                   : 'Visitar Sitio Web'}
               </span>
-           <i className="fas fa-arrow-up-right-from-square text-[10px] text-slate-400"></i>
+              <i className="fas fa-arrow-up-right-from-square text-[10px] text-slate-400"></i>
             </a>
           </div>
         )}
 
       </div>
+        
 
       {/* LIGHTBOX MODAL CON ZOOM INTEGRADO */}
       {isLightboxOpen && currentImages.length > 0 && (
