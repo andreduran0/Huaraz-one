@@ -533,18 +533,18 @@ const BusinessDetailPage: React.FC = () => {
           </div>
         )}
 
-    {/* RELATO CULTURAL (si el negocio lo completó en /socios) */}
-        {culturalDescriptionText && (
-          <div className="bg-white dark:bg-slate-900 rounded-[3.5rem] p-10 md:p-14 shadow-sm border border-slate-100 dark:border-slate-800 space-y-4">
-            <p className="text-[10px] font-black text-[#F58220] uppercase tracking-[0.5em] flex items-center gap-3">
-              <i className="fas fa-mountain-sun text-sm"></i>
-              <span>Memoria y Esencia Cultural</span>
-            </p>
-            <p className="text-slate-700 dark:text-slate-300 leading-relaxed font-semibold text-base md:text-lg">
-              {culturalDescriptionText}
-            </p>
-          </div>
-        )}
+{/* RELATO CULTURAL (si el negocio lo completó en /socios) */}
+      {culturalDescriptionText && (
+        <div className="bg-white dark:bg-slate-900 rounded-[3.5rem] p-10 md:p-14 shadow-sm border border-slate-100 dark:border-slate-800 space-y-4">
+          <p className="text-[10px] font-black text-[#F58220] uppercase tracking-[0.5em] flex items-center gap-3">
+            <i className="fas fa-mountain-sun text-sm"></i>
+            <span>Memoria y Esencia Cultural</span>
+          </p>
+          <p className="text-slate-700 dark:text-slate-300 leading-relaxed font-semibold text-base md:text-lg">
+            {culturalDescriptionText}
+          </p>
+        </div>
+      )}
         {/* SECCIÓN: LA CARTA / CATÁLOGO / HABITACIONES / TOURS */}
         {hasAnyMenu && (
           <div className="space-y-10 animate-fadeIn">
