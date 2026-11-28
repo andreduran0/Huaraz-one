@@ -180,7 +180,7 @@ const BusinessDetailPage: React.FC = () => {
     }
   }, [business?.id, trackingId]);
 
-// Trae los campos editables desde Supabase para asegurar datos frescos sin romper estructura local
+  // Trae los campos editables desde Supabase para asegurar datos frescos sin romper estructura local
   useEffect(() => {
     let active = true;
     const loadExtraProfile = async () => {
@@ -274,7 +274,7 @@ const BusinessDetailPage: React.FC = () => {
   const culturalDescriptionText =
     cleanText(extraData.cultural_description) || cleanText(bAny.cultural_description);
   const catalogType = (cleanText(extraData.catalog_type) || cleanText(bAny.catalog_type) || 'carta').toLowerCase();
-const displayDescription = cleanText(extraData.description) || cleanText(business.description);
+  const displayDescription = cleanText(extraData.description) || cleanText(business.description);
 
   const isSponsored = business.adLevel !== AdLevel.NONE;
   const hasMenuImages = combinedMenuImages.length > 0;
@@ -426,6 +426,7 @@ const displayDescription = cleanText(extraData.description) || cleanText(busines
       setIsBooking(false);
     }
   };
+
   const scheduleEntries = business.schedule
     ? Object.entries(business.schedule).filter(([, hours]) => Boolean(cleanText(hours as string)))
     : [];
@@ -439,7 +440,7 @@ const displayDescription = cleanText(extraData.description) || cleanText(busines
   return (
     <div className="bg-slate-50 dark:bg-slate-950 min-h-screen relative font-['Plus_Jakarta_Sans']">
 
-      {/* HERO SECTION CON FONDO DINÁMICO OSCURECIDO */}
+{/* HERO SECTION CON FONDO DINÁMICO OSCURECIDO */}
       <div
         className="w-full h-[60vh] md:h-[70vh] relative overflow-hidden bg-slate-900"
         style={{ backgroundImage: heroImage ? `url('${heroImage}')` : undefined, backgroundSize: 'cover', backgroundPosition: 'center' }}
@@ -457,7 +458,7 @@ const displayDescription = cleanText(extraData.description) || cleanText(busines
             )}
           </div>
 
-         <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
             {displayLogo && (
               <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl bg-white p-1.5 shadow-2xl border-2 border-white/30 flex-shrink-0 overflow-hidden">
                 <img
@@ -477,7 +478,8 @@ const displayDescription = cleanText(extraData.description) || cleanText(busines
             </h1>
           </div>
         </div>
-       </div>
+      </div>
+
       {/* CONTENIDO PRINCIPAL */}
       <div className="max-w-5xl mx-auto px-6 -mt-12 relative z-10 space-y-16 pb-48">
 
@@ -487,12 +489,6 @@ const displayDescription = cleanText(extraData.description) || cleanText(busines
             {displayAddress && (
               <p className="text-xl md:text-2xl font-extrabold text-slate-800 dark:text-slate-100 leading-tight">
                 {displayAddress}
-              </p>
-            )}
-            {openingHoursText && (
-              <p className="text-xs font-bold text-[#F58220] uppercase tracking-wider flex items-center justify-center lg:justify-start gap-2">
-                <i className="fas fa-clock"></i>
-                <span>{openingHoursText}</span>
               </p>
             )}
           </div>
@@ -526,7 +522,7 @@ const displayDescription = cleanText(extraData.description) || cleanText(busines
           </div>
         </div>
 
-    {/* Reseña Destacada */}
+        {/* Reseña Destacada */}
         {displayDescription && (
           <div className="bg-white dark:bg-slate-900 rounded-[3.5rem] p-12 md:p-20 shadow-sm border border-slate-100 dark:border-slate-800 relative overflow-hidden">
             <div className="absolute top-0 left-0 w-3 h-full bg-[#F58220]"></div>
@@ -637,25 +633,56 @@ const displayDescription = cleanText(extraData.description) || cleanText(busines
             </h3>
 
             {openingHoursText ? (
-              <div className="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-6 border border-slate-100 dark:border-slate-800">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] mb-2">
-                  Horario actualizado por el socio
-                </p>
-                <p className="text-sm font-extrabold text-slate-900 dark:text-white leading-relaxed">
-                  {openingHoursText}
-                </p>
-              </div>
+              <ul className="space-y-6">
+                {openingHoursText
+                  .split(/\||\n/)
+                  .map((item) => item.trim())
+                  .filter(Boolean)
+                  .map((line, index) => {
+                    const [label, ...rest] = line.split(':');
+                    const hasSeparator = rest.length > 0;
+                    return (
+                      <li
+                        key={index}
+                        className="flex justify-between items-center border-b border-slate-50 dark:border-slate-800 pb-4 gap-4"
+                      >
+                        {hasSeparator ? (
+                          <>
+                            <span className="text-slate-500 dark:text-slate-400 font-extrabold uppercase text-[10px] tracking-[0.2em]">
+                              {cleanText(label.trim())}
+                            </span>
+                            <span className="text-slate-900 dark:text-white font-black text-xs uppercase tracking-widest text-right">
+                              {cleanText(rest.join(':').trim())}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-slate-900 dark:text-white font-black text-xs uppercase tracking-widest">
+                            {cleanText(line)}
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+              </ul>
             ) : scheduleEntries.length > 0 ? (
               <ul className="space-y-6">
                 {scheduleEntries.map(([day, hours]) => (
-                  <li key={day} className="flex justify-between items-center border-b border-slate-50 dark:border-slate-800 pb-4">
-                    <span className="text-slate-500 dark:text-slate-400 font-extrabold uppercase text-[10px] tracking-[0.2em]">{day}</span>
-                    <span className="text-slate-900 dark:text-white font-black text-xs uppercase tracking-widest">{cleanText(hours as string)}</span>
+                  <li
+                    key={day}
+                    className="flex justify-between items-center border-b border-slate-50 dark:border-slate-800 pb-4"
+                  >
+                    <span className="text-slate-500 dark:text-slate-400 font-extrabold uppercase text-[10px] tracking-[0.2em]">
+                      {day}
+                    </span>
+                    <span className="text-slate-900 dark:text-white font-black text-xs uppercase tracking-widest">
+                      {cleanText(hours as string)}
+                    </span>
                   </li>
                 ))}
               </ul>
             ) : null}
           </div>
+
           <div className="lg:col-span-3 bg-[#2A4D69] p-12 md:p-20 rounded-[4rem] shadow-[0_40px_100px_rgba(42,77,105,0.25)] text-white relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-32 -mt-32 group-hover:scale-150 transition-transform duration-[2s]"></div>
             <div className="relative z-10 space-y-8">
@@ -782,3 +809,4 @@ const displayDescription = cleanText(extraData.description) || cleanText(busines
   );
 };
 export default BusinessDetailPage;
+
