@@ -785,7 +785,7 @@ const BusinessDetailPage: React.FC = () => {
                   ? 'Ver en TikTok'
                   : 'Visitar Sitio Web'}
               </span>
-              <i className="fas fa-arrow-up-right-from-square text-[10px] text-slate-400"></i>
+           <i className="fas fa-arrow-up-right-from-square text-[10px] text-slate-400"></i>
             </a>
           </div>
         )}
