@@ -190,10 +190,10 @@ const BusinessDetailPage: React.FC = () => {
       const supabase = getSupabase();
       if (!supabase) return;
 
-      const { data, error } = await supabase
+ const { data, error } = await supabase
         .from('businesses')
         .select(
-          'logo_url, imagen_url, menu_url, catalog_type, gallery_urls, phone, whatsapp, whatsapp_number, default_message, location, opening_hours, description, cultural_description'
+          'logo_url, imagen_url, menu_url, catalog_type, gallery_urls, phone, whatsapp, whatsapp_number, default_message, location, opening_hours, website, description, cultural_description'
         )
         .eq('id', supabaseLookupId)
         .maybeSingle();
