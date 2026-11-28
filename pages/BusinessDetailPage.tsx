@@ -23,6 +23,7 @@ interface ExtraBusinessFields {
   default_message?: string | null;
   location?: string | null;
   opening_hours?: string | null;
+  website?: string | null;
   description?: string | null;
   cultural_description?: string | null;
 }
@@ -129,12 +130,13 @@ const BusinessDetailPage: React.FC = () => {
         return;
       }
 
-      const { data, error } = await supabase
+    const { data, error } = await supabase
         .from('businesses')
-        .select('*')
-        .eq('id', id)
+        .select(
+          'logo_url, imagen_url, menu_url, catalog_type, gallery_urls, phone, whatsapp, whatsapp_number, default_message, location, opening_hours, website, description, cultural_description'
+        )
+        .eq('id', supabaseLookupId)
         .maybeSingle();
-
       if (active) {
         if (!error && data) {
           const gallery = Array.isArray(data.gallery_urls)
@@ -271,6 +273,12 @@ const BusinessDetailPage: React.FC = () => {
     cleanText(business.whatsapp);
   const cleanWhatsapp = rawWhatsapp.replace(/[^0-9]/g, '');
   const openingHoursText = cleanText(extraData.opening_hours) || cleanText(bAny.opening_hours);
+  const rawWebsite = cleanText(extraData.website) || cleanText(bAny.website);
+  const displayWebsite = rawWebsite
+    ? /^https?:\/\//i.test(rawWebsite)
+      ? rawWebsite
+      : `https://${rawWebsite}`
+    : '';
   const culturalDescriptionText =
     cleanText(extraData.cultural_description) || cleanText(bAny.cultural_description);
   const catalogType = (cleanText(extraData.catalog_type) || cleanText(bAny.catalog_type) || 'carta').toLowerCase();
@@ -745,6 +753,42 @@ const BusinessDetailPage: React.FC = () => {
           </div>
           <TestimonialForm businessId={business.id} />
         </div>
+
+      </div>
+      {/* SITIO WEB O RED SOCIAL PRINCIPAL */}
+        {displayWebsite && (
+          <div className="flex justify-center pt-4">
+            <a
+              href={displayWebsite}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => void logClick(`Web/Social - ${business.name}`, 'detail_reserve_click', trackingId)}
+              className="inline-flex items-center gap-4 bg-white dark:bg-slate-900 text-[#2A4D69] dark:text-white px-8 py-4 rounded-full border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all active:scale-95"
+            >
+              <i
+                className={`${
+                  displayWebsite.includes('instagram.com')
+                    ? 'fab fa-instagram text-lg text-pink-600'
+                    : displayWebsite.includes('facebook.com')
+                    ? 'fab fa-facebook-f text-base text-blue-600'
+                    : displayWebsite.includes('tiktok.com')
+                    ? 'fab fa-tiktok text-base'
+                    : 'fas fa-globe text-base text-[#F58220]'
+                }`}
+              ></i>
+              <span className="text-[10px] font-black uppercase tracking-[0.3em]">
+                {displayWebsite.includes('instagram.com')
+                  ? 'Seguir en Instagram'
+                  : displayWebsite.includes('facebook.com')
+                  ? 'Visitar Facebook'
+                  : displayWebsite.includes('tiktok.com')
+                  ? 'Ver en TikTok'
+                  : 'Visitar Sitio Web'}
+              </span>
+              <i className="fas fa-arrow-up-right-from-square text-[10px] text-slate-400"></i>
+            </a>
+          </div>
+        )}
 
       </div>
 
