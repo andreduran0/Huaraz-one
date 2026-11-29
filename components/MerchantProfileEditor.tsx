@@ -571,6 +571,7 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
               <option value="carta">Tipo: Carta / Menú</option>
               <option value="catalogo">Tipo: Catálogo de Productos</option>
               <option value="tarifario">Tipo: Tarifario / Tours</option>
+              <option value="habitaciones">Tipo: Habitaciones / Tarifas (Hotel)</option>
             </select>
           </div>
 
