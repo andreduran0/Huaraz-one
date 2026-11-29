@@ -230,16 +230,17 @@ const BusinessDetailPage: React.FC = () => {
     return Array.from(new Set([...dbImagePages, ...baseMenu]));
   }, [business?.menuImages, parsedMenuFromDb]);
 
-  const combinedGalleryPhotos = useMemo(() => {
+ const combinedGalleryPhotos = useMemo(() => {
     const basePhotos = Array.isArray(business?.photos)
       ? business.photos.map((u) => cleanText(u)).filter(Boolean)
       : [];
-    const extraGallery = Array.isArray(extraData.gallery_urls)
-      ? extraData.gallery_urls.map((u) => cleanText(u)).filter(Boolean)
-      : [];
-    for (const url of extraGallery) {
-      if (url && !basePhotos.includes(url)) {
-        basePhotos.push(url);
+
+    if (Array.isArray(extraData.gallery_urls)) {
+      return extraData.gallery_urls.map((u) => cleanText(u)).filter(Boolean);
+    }
+
+    return basePhotos;
+  }, [business?.photos, extraData.gallery_urls]);
       }
     }
     return basePhotos;
