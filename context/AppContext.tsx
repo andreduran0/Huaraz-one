@@ -116,12 +116,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
           if (!match) return biz;
 
-       const extraGallery = Array.isArray(match.gallery_urls)
+    const extraGallery = Array.isArray(match.gallery_urls)
             ? match.gallery_urls.filter((u: unknown) => typeof u === 'string' && u.trim().length > 0)
             : [];
 
-          const hasGalleryInDb = Array.isArray(match.gallery_urls);
-          const resolvedPhotos = hasGalleryInDb
+          const resolvedPhotos = extraGallery.length > 0
             ? extraGallery
             : (Array.isArray(biz.photos) ? biz.photos : []);
 
