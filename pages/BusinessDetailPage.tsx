@@ -185,19 +185,18 @@ const BusinessDetailPage: React.FC = () => {
       void logClick(business.name, 'detail_view', trackingId);
     }
   }, [business?.id, trackingId]);
-
-  // Trae los campos editables desde Supabase para asegurar datos frescos sin romper estructura local
+// Trae los campos editables desde Supabase para asegurar datos frescos sin romper estructura local
   useEffect(() => {
     let active = true;
     const loadExtraProfile = async () => {
-      if (!supabaseLookupId || !UUID_REGEX.test(supabaseLookupId)) return;
+      if (!supabaseLookupId) return;
       const supabase = getSupabase();
       if (!supabase) return;
 
       const { data, error } = await supabase
         .from('businesses')
         .select(
-          'logo_url, imagen_url, menu_url, catalog_type, gallery_urls, phone, whatsapp, whatsapp_number, default_message, location, opening_hours, website, description, cultural_description'
+          'logo_url, imagen_url, menu_url, catalog_type, gallery_urls, phone, whatsapp, whatsapp_number, default_message, location, opening_hours, website, description, cultural_description, experience_title, experience_description, reserve_cta_label'
         )
         .eq('id', supabaseLookupId)
         .maybeSingle();
@@ -711,6 +710,7 @@ const getCatalogLabel = () => {
               </ul>
             ) : null}
           </div>
+          
 
    <div className="lg:col-span-3 bg-[#2A4D69] p-12 md:p-20 rounded-[4rem] shadow-[0_40px_100px_rgba(42,77,105,0.25)] text-white relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-32 -mt-32 group-hover:scale-150 transition-transform duration-[2s]"></div>
