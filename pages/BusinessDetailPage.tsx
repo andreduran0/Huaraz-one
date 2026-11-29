@@ -130,13 +130,14 @@ const BusinessDetailPage: React.FC = () => {
         return;
       }
 
-    const { data, error } = await supabase
+      const { data, error } = await supabase
         .from('businesses')
         .select(
           'logo_url, imagen_url, menu_url, catalog_type, gallery_urls, phone, whatsapp, whatsapp_number, default_message, location, opening_hours, website, description, cultural_description'
         )
-        .eq('id', supabaseLookupId)
+        .eq('id', id)
         .maybeSingle();
+
       if (active) {
         if (!error && data) {
           const gallery = Array.isArray(data.gallery_urls)
@@ -190,7 +191,7 @@ const BusinessDetailPage: React.FC = () => {
       const supabase = getSupabase();
       if (!supabase) return;
 
- const { data, error } = await supabase
+      const { data, error } = await supabase
         .from('businesses')
         .select(
           'logo_url, imagen_url, menu_url, catalog_type, gallery_urls, phone, whatsapp, whatsapp_number, default_message, location, opening_hours, website, description, cultural_description'
@@ -215,6 +216,8 @@ const BusinessDetailPage: React.FC = () => {
   const rawMenuUrl = parsedMenuFromDb[0] || '';
   const menuIsPdf = parsedMenuFromDb.length === 1 && isPdfUrl(parsedMenuFromDb[0]);
 
+  const rawWebsite = cleanText(extraData.website) || cleanText(bAny.website);
+
   // TODOS LOS useMemo VAN SIEMPRE ARRIBA DE CUALQUIER RETURN CONDICIONAL
   const combinedMenuImages = useMemo(() => {
     const baseMenu = Array.isArray(business?.menuImages)
@@ -226,20 +229,6 @@ const BusinessDetailPage: React.FC = () => {
   }, [business?.menuImages, parsedMenuFromDb]);
 
   const combinedGalleryPhotos = useMemo(() => {
-    const rawWebsite = cleanText(extraData.website) || cleanText(bAny.website);
-  const websiteLinks = useMemo(() => {
-    if (!rawWebsite) return [];
-    const tokens = rawWebsite
-      .split(/[\s,;|]+/)
-      .map((item) => cleanText(item))
-      .filter(Boolean);
-
-    const normalized = tokens.map((item) =>
-      /^https?:\/\//i.test(item) ? item : `https://${item}`
-    );
-
-    return Array.from(new Set(normalized));
-  }, [rawWebsite]);
     const basePhotos = Array.isArray(business?.photos)
       ? business.photos.map((u) => cleanText(u)).filter(Boolean)
       : [];
@@ -253,6 +242,20 @@ const BusinessDetailPage: React.FC = () => {
     }
     return basePhotos;
   }, [business?.photos, extraData.gallery_urls]);
+
+  const websiteLinks = useMemo(() => {
+    if (!rawWebsite) return [];
+    const tokens = rawWebsite
+      .split(/[\s,;|]+/)
+      .map((item) => cleanText(item))
+      .filter(Boolean);
+
+    const normalized = tokens.map((item) =>
+      /^https?:\/\//i.test(item) ? item : `https://${item}`
+    );
+
+    return Array.from(new Set(normalized));
+  }, [rawWebsite]);
 
   if (loadingBusiness) {
     return (
@@ -286,10 +289,7 @@ const BusinessDetailPage: React.FC = () => {
     cleanText(extraData.whatsapp) ||
     cleanText(business.whatsapp);
   const cleanWhatsapp = rawWhatsapp.replace(/[^0-9]/g, '');
-const openingHoursText = cleanText(extraData.opening_hours) || cleanText(bAny.opening_hours);
-  const culturalDescriptionText =
-    cleanText(extraData.cultural_description) || cleanText(bAny.cultural_description);
-    : '';
+  const openingHoursText = cleanText(extraData.opening_hours) || cleanText(bAny.opening_hours);
   const culturalDescriptionText =
     cleanText(extraData.cultural_description) || cleanText(bAny.cultural_description);
   const catalogType = (cleanText(extraData.catalog_type) || cleanText(bAny.catalog_type) || 'carta').toLowerCase();
