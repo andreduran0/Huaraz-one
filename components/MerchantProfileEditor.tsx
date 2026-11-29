@@ -23,9 +23,9 @@ export interface EditableMerchantBusiness {
   menu_url: string | null;
   catalog_type: string | null;
   gallery_urls: string[] | null;
-  p_experience_title: experienceTitle.trim() || null,
-  p_experience_description: experienceDescription.trim() || null,
-  p_reserve_cta_label: reserveCtaLabel.trim() || null,
+  experience_title?: string | null;
+  experience_description?: string | null;
+  reserve_cta_label?: string | null;
 }
 
 interface MerchantProfileEditorProps {
@@ -376,9 +376,9 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
         p_opening_hours: openingHours.trim() || null,
         p_logo_url: logoUrl.trim() || null,
         p_imagen_url: coverUrl.trim() || null,
-        p_menu_url: serializedMenu,
-        p_catalog_type: catalogType,
-        p_gallery_urls: sanitizedGallery,
+        p_experience_title: experienceTitle.trim() || null,
+        p_experience_description: experienceDescription.trim() || null,
+        p_reserve_cta_label: reserveCtaLabel.trim() || null,
       });
 
       if (error) {
