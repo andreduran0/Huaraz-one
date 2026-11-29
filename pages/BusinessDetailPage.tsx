@@ -226,6 +226,20 @@ const BusinessDetailPage: React.FC = () => {
   }, [business?.menuImages, parsedMenuFromDb]);
 
   const combinedGalleryPhotos = useMemo(() => {
+    const rawWebsite = cleanText(extraData.website) || cleanText(bAny.website);
+  const websiteLinks = useMemo(() => {
+    if (!rawWebsite) return [];
+    const tokens = rawWebsite
+      .split(/[\s,;|]+/)
+      .map((item) => cleanText(item))
+      .filter(Boolean);
+
+    const normalized = tokens.map((item) =>
+      /^https?:\/\//i.test(item) ? item : `https://${item}`
+    );
+
+    return Array.from(new Set(normalized));
+  }, [rawWebsite]);
     const basePhotos = Array.isArray(business?.photos)
       ? business.photos.map((u) => cleanText(u)).filter(Boolean)
       : [];
@@ -272,21 +286,9 @@ const BusinessDetailPage: React.FC = () => {
     cleanText(extraData.whatsapp) ||
     cleanText(business.whatsapp);
   const cleanWhatsapp = rawWhatsapp.replace(/[^0-9]/g, '');
-  const openingHoursText = cleanText(extraData.opening_hours) || cleanText(bAny.opening_hours);
- const rawWebsite = cleanText(extraData.website) || cleanText(bAny.website);
-  const websiteLinks = useMemo(() => {
-    if (!rawWebsite) return [];
-    const tokens = rawWebsite
-      .split(/[\s,;|]+/)
-      .map((item) => cleanText(item))
-      .filter(Boolean);
-
-    const normalized = tokens.map((item) =>
-      /^https?:\/\//i.test(item) ? item : `https://${item}`
-    );
-
-    return Array.from(new Set(normalized));
-  }, [rawWebsite]);
+const openingHoursText = cleanText(extraData.opening_hours) || cleanText(bAny.opening_hours);
+  const culturalDescriptionText =
+    cleanText(extraData.cultural_description) || cleanText(bAny.cultural_description);
     : '';
   const culturalDescriptionText =
     cleanText(extraData.cultural_description) || cleanText(bAny.cultural_description);
