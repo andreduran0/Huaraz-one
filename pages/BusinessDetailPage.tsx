@@ -273,11 +273,20 @@ const BusinessDetailPage: React.FC = () => {
     cleanText(business.whatsapp);
   const cleanWhatsapp = rawWhatsapp.replace(/[^0-9]/g, '');
   const openingHoursText = cleanText(extraData.opening_hours) || cleanText(bAny.opening_hours);
-  const rawWebsite = cleanText(extraData.website) || cleanText(bAny.website);
-  const displayWebsite = rawWebsite
-    ? /^https?:\/\//i.test(rawWebsite)
-      ? rawWebsite
-      : `https://${rawWebsite}`
+ const rawWebsite = cleanText(extraData.website) || cleanText(bAny.website);
+  const websiteLinks = useMemo(() => {
+    if (!rawWebsite) return [];
+    const tokens = rawWebsite
+      .split(/[\s,;|]+/)
+      .map((item) => cleanText(item))
+      .filter(Boolean);
+
+    const normalized = tokens.map((item) =>
+      /^https?:\/\//i.test(item) ? item : `https://${item}`
+    );
+
+    return Array.from(new Set(normalized));
+  }, [rawWebsite]);
     : '';
   const culturalDescriptionText =
     cleanText(extraData.cultural_description) || cleanText(bAny.cultural_description);
@@ -753,38 +762,54 @@ const BusinessDetailPage: React.FC = () => {
           <TestimonialForm businessId={business.id} />
         </div>
 
-        {/* SITIO WEB O RED SOCIAL PRINCIPAL */}
-        {displayWebsite && (
-          <div className="flex justify-center pt-4">
-            <a
-              href={displayWebsite}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => void logClick(`Web/Social - ${business.name}`, 'detail_reserve_click', trackingId)}
-              className="inline-flex items-center gap-4 bg-white dark:bg-slate-900 text-[#2A4D69] dark:text-white px-8 py-4 rounded-full border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all active:scale-95"
-            >
-              <i
-                className={`${
-                  displayWebsite.includes('instagram.com')
-                    ? 'fab fa-instagram text-lg text-pink-600'
-                    : displayWebsite.includes('facebook.com')
-                    ? 'fab fa-facebook-f text-base text-blue-600'
-                    : displayWebsite.includes('tiktok.com')
-                    ? 'fab fa-tiktok text-base'
-                    : 'fas fa-globe text-base text-[#F58220]'
-                }`}
-              ></i>
-              <span className="text-[10px] font-black uppercase tracking-[0.3em]">
-                {displayWebsite.includes('instagram.com')
-                  ? 'Seguir en Instagram'
-                  : displayWebsite.includes('facebook.com')
-                  ? 'Visitar Facebook'
-                  : displayWebsite.includes('tiktok.com')
-                  ? 'Ver en TikTok'
-                  : 'Visitar Sitio Web'}
-              </span>
-              <i className="fas fa-arrow-up-right-from-square text-[10px] text-slate-400"></i>
-            </a>
+      {/* SITIO WEB O REDES SOCIALES */}
+        {websiteLinks.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-4 pt-4">
+            {websiteLinks.map((url, idx) => {
+              const lowerUrl = url.toLowerCase();
+              const isInstagram = lowerUrl.includes('instagram.com');
+              const isFacebook = lowerUrl.includes('facebook.com') || lowerUrl.includes('fb.com');
+              const isTiktok = lowerUrl.includes('tiktok.com');
+
+              const iconClass = isInstagram
+                ? 'fab fa-instagram text-lg text-pink-600'
+                : isFacebook
+                ? 'fab fa-facebook-f text-base text-blue-600'
+                : isTiktok
+                ? 'fab fa-tiktok text-base'
+                : 'fas fa-globe text-base text-[#F58220]';
+
+              const label = isInstagram
+                ? 'Seguir en Instagram'
+                : isFacebook
+                ? 'Visitar Facebook'
+                : isTiktok
+                ? 'Ver en TikTok'
+                : 'Visitar Sitio Web';
+
+              const trackingLabel = isInstagram
+                ? 'Instagram'
+                : isFacebook
+                ? 'Facebook'
+                : isTiktok
+                ? 'TikTok'
+                : 'Sitio Web';
+
+              return (
+                <a
+                  key={`${url}-${idx}`}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => void logClick(`${trackingLabel} - ${business.name}`, 'detail_reserve_click', trackingId)}
+                  className="inline-flex items-center gap-4 bg-white dark:bg-slate-900 text-[#2A4D69] dark:text-white px-8 py-4 rounded-full border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all active:scale-95"
+                >
+                  <i className={iconClass}></i>
+                  <span className="text-[10px] font-black uppercase tracking-[0.3em]">{label}</span>
+                  <i className="fas fa-arrow-up-right-from-square text-[10px] text-slate-400"></i>
+                </a>
+              );
+            })}
           </div>
         )}
 
