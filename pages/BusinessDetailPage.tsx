@@ -300,9 +300,10 @@ const BusinessDetailPage: React.FC = () => {
   const hasAnyMenu = hasMenuImages || Boolean(rawMenuUrl);
   const categoryText = String(business.category || '').toLowerCase();
 
-  const getCatalogLabel = () => {
+const getCatalogLabel = () => {
     if (catalogType === 'catalogo') return 'Ver Catálogo';
     if (catalogType === 'tarifario') return 'Ver Tarifario';
+    if (catalogType === 'habitaciones') return 'Ver Habitaciones / Tarifas';
     return 'Ver Carta / Menú';
   };
 
