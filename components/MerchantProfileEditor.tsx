@@ -23,6 +23,9 @@ export interface EditableMerchantBusiness {
   menu_url: string | null;
   catalog_type: string | null;
   gallery_urls: string[] | null;
+  p_experience_title: experienceTitle.trim() || null,
+  p_experience_description: experienceDescription.trim() || null,
+  p_reserve_cta_label: reserveCtaLabel.trim() || null,
 }
 
 interface MerchantProfileEditorProps {
@@ -117,6 +120,15 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
 
   const [description, setDescription] = useState(business.description || localCatalogMatch?.description || '');
   const [culturalDescription, setCulturalDescription] = useState(business.cultural_description || '');
+  const [experienceTitle, setExperienceTitle] = useState<string>(
+    (business as any)?.experience_title || ''
+  );
+  const [experienceDescription, setExperienceDescription] = useState<string>(
+    (business as any)?.experience_description || ''
+  );
+  const [reserveCtaLabel, setReserveCtaLabel] = useState<string>(
+    (business as any)?.reserve_cta_label || ''
+  );
   const [location, setLocation] = useState(business.location || localCatalogMatch?.address || '');
   const [phone, setPhone] = useState(business.phone || localCatalogMatch?.phone || '');
   const [whatsappNumber, setWhatsappNumber] = useState(
@@ -847,6 +859,72 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
             value={culturalDescription}
             onChange={(e) => setCulturalDescription(e.target.value)}
             placeholder="Cuéntanos el origen de tu negocio, tradición familiar, insumos locales de Áncash o qué hace única la experiencia en tu local..."
+            className="w-full bg-slate-50 border border-slate-300 focus:border-slate-900 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none"
+          />
+        </div>
+      </div>
+      {/* TARJETA 4: EXPERIENCIA Y TARJETA DE RESERVA INMEDIATA */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div>
+          <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+            4. Tarjeta de Experiencia y Reserva Inmediata
+          </h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Personaliza el bloque destacado de reserva en tu ficha pública. Si los dejas vacíos, se usará el diseño automático de tu categoría.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1">
+            <label className="block text-xs font-bold text-slate-700">
+              Título de experiencia (2 a 3 palabras)
+            </label>
+            <input
+              type="text"
+              maxLength={45}
+              value={experienceTitle}
+              onChange={(e) => setExperienceTitle(e.target.value)}
+              placeholder="Ej. EXPERIENCIA NOVOANDINA"
+              className="w-full bg-slate-50 border border-slate-300 focus:border-slate-900 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm text-slate-900 uppercase outline-none"
+            />
+            <span className="text-[11px] text-slate-400 block">
+              La última palabra se pintará en naranja automáticamente.
+            </span>
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-xs font-bold text-slate-700">
+              Texto del botón de reserva (WhatsApp)
+            </label>
+            <select
+              value={reserveCtaLabel}
+              onChange={(e) => setReserveCtaLabel(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-300 focus:border-slate-900 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 outline-none"
+            >
+              <option value="">Automático según categoría</option>
+              <option value="Reservar Mesa">Reservar Mesa</option>
+              <option value="Reservar Habitación">Reservar Habitación</option>
+              <option value="Reservar Tour">Reservar Tour</option>
+              <option value="Reservar Ahora">Reservar Ahora</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <label className="block text-xs font-bold text-slate-700">
+              Descripción de la experiencia y rango de precios
+            </label>
+            <span className="text-[11px] text-slate-400">
+              {experienceDescription.length}/160
+            </span>
+          </div>
+          <textarea
+            rows={2}
+            maxLength={160}
+            value={experienceDescription}
+            onChange={(e) => setExperienceDescription(e.target.value)}
+            placeholder="Ej. Fusión de cocina contemporánea con insumos y platos tradicionales de Áncash. (S/ 50 - S/ 80)"
             className="w-full bg-slate-50 border border-slate-300 focus:border-slate-900 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none"
           />
         </div>
