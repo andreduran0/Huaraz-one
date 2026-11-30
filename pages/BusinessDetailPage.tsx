@@ -220,7 +220,7 @@ const BusinessDetailPage: React.FC = () => {
 
   const rawWebsite = cleanText(extraData.website) || cleanText(bAny.website);
 
-  // TODOS LOS useMemo VAN SIEMPRE ARRIBA DE CUALQUIER RETURN CONDICIONAL
+// TODOS LOS useMemo VAN SIEMPRE ARRIBA DE CUALQUIER RETURN CONDICIONAL
   const combinedMenuImages = useMemo(() => {
     const baseMenu = Array.isArray(business?.menuImages)
       ? business.menuImages.map((u) => cleanText(u)).filter(Boolean)
@@ -230,7 +230,7 @@ const BusinessDetailPage: React.FC = () => {
     return Array.from(new Set([...dbImagePages, ...baseMenu]));
   }, [business?.menuImages, parsedMenuFromDb]);
 
- const combinedGalleryPhotos = useMemo(() => {
+  const combinedGalleryPhotos = useMemo(() => {
     const basePhotos = Array.isArray(business?.photos)
       ? business.photos.map((u) => cleanText(u)).filter(Boolean)
       : [];
@@ -239,10 +239,6 @@ const BusinessDetailPage: React.FC = () => {
       return extraData.gallery_urls.map((u) => cleanText(u)).filter(Boolean);
     }
 
-    return basePhotos;
-  }, [business?.photos, extraData.gallery_urls]);
-      }
-    }
     return basePhotos;
   }, [business?.photos, extraData.gallery_urls]);
 
