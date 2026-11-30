@@ -145,13 +145,13 @@ const HomePage: React.FC = () => {
           <div className="w-full min-w-full shrink-0 snap-center px-1 flex">
             <div className="w-full bg-[#0A0A0A] rounded-[2.5rem] p-5 md:p-7 shadow-2xl text-white overflow-hidden relative border border-[#00E5FF]/30 flex flex-col">
               
-              {/* Fondo sugerido: Una vista de Huaraz o nevados combinada con ciudad */}
+              {/* Fondo con mayor claridad */}
               <div 
-                className="absolute inset-0 z-0 bg-cover bg-center opacity-80"
+                className="absolute inset-0 z-0 bg-cover bg-center opacity-100 brightness-110"
                 style={{ backgroundImage: "url('https://i.imgur.com/VGCy5hG.jpeg')" }} 
               ></div>
               
-              <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0A0A0A]/95 via-black/40 to-black/60"></div>
+              <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0A0A0A]/70 via-black/15 to-transparent"></div>
 
               <div className="relative z-10 flex flex-col h-full">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
@@ -169,7 +169,7 @@ const HomePage: React.FC = () => {
                   </div>
                 </div>
                 
-                <div className="bg-black/30 backdrop-blur-sm border border-white/10 rounded-[1.8rem] p-5 mb-5 flex-grow flex flex-col justify-center shadow-md hover:bg-black/40 transition-all duration-300">
+                <div className="bg-black/25 backdrop-blur-sm border border-white/15 rounded-[1.8rem] p-5 mb-5 flex-grow flex flex-col justify-center shadow-md hover:bg-black/35 transition-all duration-300">
                     <h4 className="text-xl md:text-2xl font-black uppercase tracking-tighter mb-2 leading-tight text-white drop-shadow-md">
                         {t('Hoteles &', 'Hotels &')} <br/>
                         <span className="text-[#00E5FF] italic drop-shadow-[0_2px_10px_rgba(0,229,255,0.8)]">{t('Agencias de Turismo', 'Travel Agencies')}</span>
@@ -197,11 +197,11 @@ const HomePage: React.FC = () => {
             <div className="w-full bg-[#0A0A0A] rounded-[2.5rem] p-5 md:p-7 shadow-2xl text-white overflow-hidden relative border border-[#39FF14]/30 flex flex-col">
               
               <div 
-                className="absolute inset-0 z-0 bg-cover bg-center opacity-90"
+                className="absolute inset-0 z-0 bg-cover bg-center opacity-100 brightness-110"
                 style={{ backgroundImage: "url('https://i.imgur.com/YelHKTw.jpeg')" }} 
               ></div>
               
-              <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0A0A0A]/90 via-black/20 to-black/40"></div>
+              <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0A0A0A]/65 via-black/10 to-transparent"></div>
 
               <div className="relative z-10 flex flex-col h-full">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
@@ -216,12 +216,12 @@ const HomePage: React.FC = () => {
                     </div>
                   </div>
                   <div className="text-left md:text-right mt-1 md:mt-0">
-                     <p className="text-[8px] text-white/60 uppercase font-black tracking-[0.3em] mb-0.5">{t('Market Cap Est.', 'Est. Market Cap')}</p>
+                     <p className="text-[8px] text-white/80 uppercase font-black tracking-[0.3em] mb-0.5 drop-shadow">{t('Market Cap Est.', 'Est. Market Cap')}</p>
                      <p className="text-3xl font-black tracking-tighter italic text-[#39FF14] drop-shadow-[0_0_15px_rgba(57,255,20,0.6)]">$824.8K</p>
                   </div>
                 </div>
                 
-                <div className="bg-black/15 backdrop-blur-sm border border-white/10 rounded-[1.8rem] p-5 mb-5 flex-grow flex flex-col justify-center shadow-md hover:bg-black/20 transition-all duration-300">
+                <div className="bg-black/20 backdrop-blur-sm border border-white/15 rounded-[1.8rem] p-5 mb-5 flex-grow flex flex-col justify-center shadow-md hover:bg-black/25 transition-all duration-300">
                     <h4 className="text-xl md:text-2xl font-black uppercase tracking-tighter mb-2 leading-tight text-white drop-shadow-md">
                         {t('Inversión &', 'Investment &')} <br/>
                         <span className="text-[#39FF14] italic drop-shadow-[0_2px_10px_rgba(57,255,20,0.8)]">{t('Tecnología Sostenible', 'Sustainable Tech')}</span>
@@ -249,11 +249,11 @@ const HomePage: React.FC = () => {
             <div className="w-full bg-[#0A0A0A] rounded-[2.5rem] p-5 md:p-7 shadow-2xl text-white overflow-hidden relative border border-[#FFD700]/30 flex flex-col">
               
               <div 
-                className="absolute inset-0 z-0 bg-cover bg-center opacity-95"
+                className="absolute inset-0 z-0 bg-cover bg-center opacity-100 brightness-110"
                 style={{ backgroundImage: "url('https://i.imgur.com/nnv6ogs.jpeg')" }}
               ></div>
               
-              <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0A0A0A]/90 via-transparent to-black/20"></div>
+              <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0A0A0A]/65 via-transparent to-transparent"></div>
 
               <div className="relative z-10 flex flex-col h-full">
                 <div className="flex items-center gap-4 mb-4">
@@ -267,7 +267,7 @@ const HomePage: React.FC = () => {
                   </div>
                 </div>
                 
-                <div className="bg-black/35 backdrop-blur-sm border border-white/15 rounded-[1.8rem] p-5 mb-5 flex-grow flex flex-col justify-center shadow-xl">
+                <div className="bg-black/25 backdrop-blur-sm border border-white/15 rounded-[1.8rem] p-5 mb-5 flex-grow flex flex-col justify-center shadow-xl">
                     <h4 className="text-xl md:text-2xl font-black uppercase tracking-tighter mb-2 leading-tight text-white drop-shadow-md">
                         {t('Explora en', 'Explore in')} <br/>
                         <span className="text-[#FFD700] italic drop-shadow-[0_2px_10px_rgba(255,215,0,0.8)]">{t('Experiencia Inmersiva', 'Virtual Reality')}</span>
@@ -277,9 +277,9 @@ const HomePage: React.FC = () => {
                     </p>
                     
                     <div className="flex flex-wrap gap-1.5">
-                        <span className="bg-black/50 border border-[#FFD700]/50 text-[#FFD700] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-hotel mr-1"></i>{t('Hoteles', 'Hotels')}</span>
-                        <span className="bg-black/50 border border-[#FFD700]/50 text-[#FFD700] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-utensils mr-1"></i>{t('Restaurantes', 'Restaurants')}</span>
-                        <span className="bg-black/50 border border-[#FFD700]/50 text-[#FFD700] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-mountain mr-1"></i>{t('Paisajes', 'Landscapes')}</span>
+                        <span className="bg-black/45 border border-[#FFD700]/50 text-[#FFD700] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-hotel mr-1"></i>{t('Hoteles', 'Hotels')}</span>
+                        <span className="bg-black/45 border border-[#FFD700]/50 text-[#FFD700] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-utensils mr-1"></i>{t('Restaurantes', 'Restaurants')}</span>
+                        <span className="bg-black/45 border border-[#FFD700]/50 text-[#FFD700] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-mountain mr-1"></i>{t('Paisajes', 'Landscapes')}</span>
                     </div>
                 </div>
                 
@@ -295,11 +295,11 @@ const HomePage: React.FC = () => {
             <div className="w-full bg-[#0A0A0A] rounded-[2.5rem] p-5 md:p-7 shadow-2xl text-white overflow-hidden relative border border-[#FF9E00]/30 flex flex-col">
               
               <div 
-                className="absolute inset-0 z-0 bg-cover bg-center opacity-80"
+                className="absolute inset-0 z-0 bg-cover bg-center opacity-100 brightness-110"
                 style={{ backgroundImage: "url('https://i.imgur.com/wB6kLrJ.jpeg')" }}
               ></div>
               
-              <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0A0A0A]/95 via-black/45 to-black/60"></div>
+              <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0A0A0A]/65 via-black/10 to-transparent"></div>
 
               <div className="relative z-10 flex flex-col h-full">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
@@ -317,19 +317,19 @@ const HomePage: React.FC = () => {
                   </div>
                 </div>
                 
-                <div className="bg-black/35 backdrop-blur-sm border border-white/15 rounded-[1.8rem] p-5 mb-5 flex-grow flex flex-col justify-center shadow-xl">
+                <div className="bg-black/25 backdrop-blur-sm border border-white/15 rounded-[1.8rem] p-5 mb-5 flex-grow flex flex-col justify-center shadow-xl">
                     <h4 className="text-xl md:text-2xl font-black uppercase tracking-tighter mb-2 leading-tight text-white drop-shadow-md">
-                        {t('Explora Jugando &', 'Andean Survival &')} <br/>
-                        <span className="text-[#FF9E00] italic drop-shadow-[0_2px_10px_rgba(255,158,0,0.8)]">{t('Juegos de montaña', 'Games Montains')}</span>
+                        {t('Explora Jugando &', 'Explore Playing &')} <br/>
+                        <span className="text-[#FF9E00] italic drop-shadow-[0_2px_10px_rgba(255,158,0,0.8)]">{t('Juegos de montaña', 'Mountain Games')}</span>
                     </h4>
                     <p className="text-white/95 font-medium leading-relaxed mb-3 text-xs drop-shadow">
                         {t('Recorre y escala los nevados de la Cordillera Blanca para salvar a la humanidad. Atrapa globos flotantes de marcas locales y desbloquea experiencias gratuitas en Huaraz.', 'Explore and climb the snowy peaks of the Cordillera Blanca to save humanity. Catch floating local brand balloons and unlock free experiences in Huaraz.')}
                     </p>
                     
                     <div className="flex flex-wrap gap-1.5">
-                        <span className="bg-black/50 border border-[#FF9E00]/50 text-[#FF9E00] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-gift mr-1"></i>{t('Globos & Premios', 'Balloons & Rewards')}</span>
-                        <span className="bg-black/50 border border-[#FF9E00]/50 text-[#FF9E00] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-graduation-cap mr-1"></i>{t('Educativo', 'Educational')}</span>
-                        <span className="bg-black/50 border border-[#FF9E00]/50 text-[#FF9E00] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-plane-departure mr-1"></i>{t('Buses & Vuelos', 'Buses & Flights')}</span>
+                        <span className="bg-black/45 border border-[#FF9E00]/50 text-[#FF9E00] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-gift mr-1"></i>{t('Globos & Premios', 'Balloons & Rewards')}</span>
+                        <span className="bg-black/45 border border-[#FF9E00]/50 text-[#FF9E00] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-graduation-cap mr-1"></i>{t('Educativo', 'Educational')}</span>
+                        <span className="bg-black/45 border border-[#FF9E00]/50 text-[#FF9E00] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-plane-departure mr-1"></i>{t('Buses & Vuelos', 'Buses & Flights')}</span>
                     </div>
                 </div>
                 
@@ -378,7 +378,6 @@ const HomePage: React.FC = () => {
           .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         `}</style>
       </section>
-      
 
       {/* DIRECTORIO */}
       <section className="pt-8 space-y-8 animate-fadeIn relative z-10">
