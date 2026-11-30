@@ -290,22 +290,22 @@ const HomePage: React.FC = () => {
             </div>
           </div>
 
-          {/* SLIDE 3: NKANTIKAL UARAZ */}
+  {/* SLIDE 3: NKANTIKAL UARAZ */}
           <div className="w-full min-w-full shrink-0 snap-center px-1 flex">
             <div className="w-full bg-[#0A0A0A] rounded-[2.5rem] p-5 md:p-7 shadow-2xl text-white overflow-hidden relative border border-[#FF9E00]/30 flex flex-col">
               
               <div 
-                className="absolute inset-0 z-0 bg-cover bg-center opacity-80"
-                style={{ backgroundImage: "url('https://i.imgur.com/VGCy5hG.jpeg')" }}
+                className="absolute inset-0 z-0 bg-cover bg-center opacity-85"
+                style={{ backgroundImage: "url('TU_URL_DE_IMAGEN_DEL_JUEGO')" }}
               ></div>
               
-              <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0A0A0A]/95 via-black/45 to-black/60"></div>
+              <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0A0A0A]/95 via-black/40 to-black/55"></div>
 
               <div className="relative z-10 flex flex-col h-full">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 bg-[#FF9E00] rounded-[1.2rem] flex items-center justify-center text-black font-black text-xl shadow-[0_0_20px_rgba(255,158,0,0.6)] shrink-0">
-                      <i className="fas fa-mountain"></i>
+                      <i className="fas fa-gamepad"></i>
                     </div>
                     <div>
                       <div className="bg-black/40 backdrop-blur-md border border-white/20 px-3 py-0.5 rounded-lg inline-flex items-center gap-1.5 mb-1">
@@ -319,16 +319,16 @@ const HomePage: React.FC = () => {
                 
                 <div className="bg-black/35 backdrop-blur-sm border border-white/15 rounded-[1.8rem] p-5 mb-5 flex-grow flex flex-col justify-center shadow-xl">
                     <h4 className="text-xl md:text-2xl font-black uppercase tracking-tighter mb-2 leading-tight text-white drop-shadow-md">
-                        {t('Supervivencia Andina &', 'Andean Survival &')} <br/>
-                        <span className="text-[#FF9E00] italic drop-shadow-[0_2px_10px_rgba(255,158,0,0.8)]">{t('Experiencias Gratis', 'Free Experiences')}</span>
+                        {t('Supervivencia &', 'Survival &')} <br/>
+                        <span className="text-[#FF9E00] italic drop-shadow-[0_2px_10px_rgba(255,158,0,0.8)]">{t('Juegos de Montaña', 'Mountain Games')}</span>
                     </h4>
                     <p className="text-white/95 font-medium leading-relaxed mb-3 text-xs drop-shadow">
-                        {t('Recorre y escala los nevados de la Cordillera Blanca para salvar a la humanidad. Atrapa globos flotantes de marcas locales y desbloquea experiencias gratuitas en Huaraz.', 'Explore and climb the snowy peaks of the Cordillera Blanca to save humanity. Catch floating local brand balloons and unlock free experiences in Huaraz.')}
+                        {t('Juego de montaña de supervivencia y aventura en la Cordillera Blanca: escala los nevados para salvar a la humanidad, atrapa globos flotantes de marcas locales y gana recompensas reales.', 'Mountain survival and adventure game in the Cordillera Blanca: climb the snowy peaks to save humanity, catch floating local brand balloons, and win real rewards.')}
                     </p>
                     
                     <div className="flex flex-wrap gap-1.5">
+                        <span className="bg-black/50 border border-[#FF9E00]/50 text-[#FF9E00] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-gamepad mr-1"></i>{t('Supervivencia', 'Survival')}</span>
                         <span className="bg-black/50 border border-[#FF9E00]/50 text-[#FF9E00] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-gift mr-1"></i>{t('Globos & Premios', 'Balloons & Rewards')}</span>
-                        <span className="bg-black/50 border border-[#FF9E00]/50 text-[#FF9E00] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-graduation-cap mr-1"></i>{t('Educativo', 'Educational')}</span>
                         <span className="bg-black/50 border border-[#FF9E00]/50 text-[#FF9E00] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-plane-departure mr-1"></i>{t('Buses & Vuelos', 'Buses & Flights')}</span>
                     </div>
                 </div>
@@ -339,7 +339,6 @@ const HomePage: React.FC = () => {
               </div>
             </div>
           </div>
-
         </div>
 
         {/* INDICADORES VISUALES DINÁMICOS (Móvil) */}
