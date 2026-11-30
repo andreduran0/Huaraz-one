@@ -291,6 +291,55 @@ const HomePage: React.FC = () => {
           </div>
 
         </div>
+        {/* SLIDE 3: NKANTIKAL UARAZ */}
+          <div className="w-full shrink-0 snap-center px-1 flex">
+            <div className="w-full bg-[#0A0A0A] rounded-[2.5rem] p-5 md:p-7 shadow-2xl text-white overflow-hidden relative border border-[#FF9E00]/30 flex flex-col">
+              
+              <div 
+                className="absolute inset-0 z-0 bg-cover bg-center opacity-80"
+                style={{ backgroundImage: "url('https://i.imgur.com/VGCy5hG.jpeg')" }}
+              ></div>
+              
+              <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0A0A0A]/95 via-black/45 to-black/60"></div>
+
+              <div className="relative z-10 flex flex-col h-full">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 bg-[#FF9E00] rounded-[1.2rem] flex items-center justify-center text-black font-black text-xl shadow-[0_0_20px_rgba(255,158,0,0.6)] shrink-0">
+                      <i className="fas fa-mountain"></i>
+                    </div>
+                    <div>
+                      <div className="bg-black/40 backdrop-blur-md border border-white/20 px-3 py-0.5 rounded-lg inline-flex items-center gap-1.5 mb-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#FF9E00] animate-pulse"></span>
+                        <p className="text-[8px] font-black tracking-[0.2em] text-white/90 uppercase">BUSES & AEROLÍNEAS</p>
+                      </div>
+                      <h3 className="text-2xl font-black tracking-tighter italic uppercase text-white drop-shadow-md">NKANTIKAL UARAZ</h3>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="bg-black/35 backdrop-blur-sm border border-white/15 rounded-[1.8rem] p-5 mb-5 flex-grow flex flex-col justify-center shadow-xl">
+                    <h4 className="text-xl md:text-2xl font-black uppercase tracking-tighter mb-2 leading-tight text-white drop-shadow-md">
+                        {t('Supervivencia Andina &', 'Andean Survival &')} <br/>
+                        <span className="text-[#FF9E00] italic drop-shadow-[0_2px_10px_rgba(255,158,0,0.8)]">{t('Experiencias Gratis', 'Free Experiences')}</span>
+                    </h4>
+                    <p className="text-white/95 font-medium leading-relaxed mb-3 text-xs drop-shadow">
+                        {t('Recorre y escala los nevados de la Cordillera Blanca para salvar a la humanidad. Atrapa globos flotantes de marcas locales y desbloquea experiencias gratuitas en Huaraz.', 'Explore and climb the snowy peaks of the Cordillera Blanca to save humanity. Catch floating local brand balloons and unlock free experiences in Huaraz.')}
+                    </p>
+                    
+                    <div className="flex flex-wrap gap-1.5">
+                        <span className="bg-black/50 border border-[#FF9E00]/50 text-[#FF9E00] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-gift mr-1"></i>{t('Globos & Premios', 'Balloons & Rewards')}</span>
+                        <span className="bg-black/50 border border-[#FF9E00]/50 text-[#FF9E00] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-graduation-cap mr-1"></i>{t('Educativo', 'Educational')}</span>
+                        <span className="bg-black/50 border border-[#FF9E00]/50 text-[#FF9E00] px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider flex items-center shadow"><i className="fas fa-plane-departure mr-1"></i>{t('Buses & Vuelos', 'Buses & Flights')}</span>
+                    </div>
+                </div>
+                
+                <button className="w-full bg-[#0A0A0A] border border-[#FF9E00] text-[#FF9E00] py-3.5 rounded-[1.2rem] font-black uppercase text-[11px] tracking-[0.3em] flex items-center justify-center gap-2 hover:bg-[#FF9E00] hover:text-black transition-all shadow-[0_5px_15px_rgba(255,158,0,0.1)] mt-auto cursor-default">
+                    {t('En desarrollo', 'In development')} <i className="fas fa-cog fa-spin text-sm"></i>
+                </button>
+              </div>
+            </div>
+          </div>
 
        {/* INDICADORES VISUALES DINÁMICOS (Móvil) */}
 <div className="flex justify-center md:hidden gap-3 mt-3">
@@ -321,6 +370,13 @@ const HomePage: React.FC = () => {
     .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 `}</style>
 </section>
+      {/* Punto 4 */}
+    <div className={`h-2.5 rounded-full transition-all duration-300 ${
+        activeIndex === 3 
+        ? 'bg-slate-800 dark:bg-white w-5' 
+        : 'bg-transparent border border-slate-400 dark:border-slate-600 w-2.5'
+    }`}></div>
+      
 
 {/* COMUNIDAD Y NEWSLETTER */}
 
