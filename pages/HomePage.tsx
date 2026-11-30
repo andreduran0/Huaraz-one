@@ -120,13 +120,13 @@ const HomePage: React.FC = () => {
           
           <div className="hidden md:flex gap-2">
             <button 
-              onClick={() => sliderRef.current?.scrollBy({ left: -300, behavior: 'smooth' })}
+              onClick={() => sliderRef.current?.scrollBy({ left: -(sliderRef.current?.clientWidth || 300), behavior: 'smooth' })}
               className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-[#39FF14] hover:text-black transition-colors"
             >
               <i className="fas fa-chevron-left"></i>
             </button>
             <button 
-              onClick={() => sliderRef.current?.scrollBy({ left: 300, behavior: 'smooth' })}
+              onClick={() => sliderRef.current?.scrollBy({ left: sliderRef.current?.clientWidth || 300, behavior: 'smooth' })}
               className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-[#39FF14] hover:text-black transition-colors"
             >
               <i className="fas fa-chevron-right"></i>
@@ -139,10 +139,10 @@ const HomePage: React.FC = () => {
           ref={sliderRef}
           id="innovations-slider" 
           onScroll={handleScroll}
-          className="flex overflow-x-auto snap-x snap-mandatory pb-4 hide-scrollbar items-stretch scroll-smooth"
+          className="flex flex-row overflow-x-auto snap-x snap-mandatory pb-4 hide-scrollbar items-stretch scroll-smooth"
         >
-          {/* SLIDE NUEVO: EXPANSIÓN HOTELES Y AGENCIAS */}
-          <div className="w-full shrink-0 snap-center px-1 flex">
+          {/* SLIDE 0: EXPANSIÓN HOTELES Y AGENCIAS */}
+          <div className="w-full min-w-full shrink-0 snap-center px-1 flex">
             <div className="w-full bg-[#0A0A0A] rounded-[2.5rem] p-5 md:p-7 shadow-2xl text-white overflow-hidden relative border border-[#00E5FF]/30 flex flex-col">
               
               {/* Fondo sugerido: Una vista de Huaraz o nevados combinada con ciudad */}
@@ -193,7 +193,7 @@ const HomePage: React.FC = () => {
           </div>
           
           {/* SLIDE 1: TOKEN $HUARAZ */}
-          <div className="w-full shrink-0 snap-center px-1 flex">
+          <div className="w-full min-w-full shrink-0 snap-center px-1 flex">
             <div className="w-full bg-[#0A0A0A] rounded-[2.5rem] p-5 md:p-7 shadow-2xl text-white overflow-hidden relative border border-[#39FF14]/30 flex flex-col">
               
               <div 
@@ -245,7 +245,7 @@ const HomePage: React.FC = () => {
           </div>
 
           {/* SLIDE 2: EXPERIENCIA INMERSIVA VIDRYX IA */}
-          <div className="w-full shrink-0 snap-center px-1 flex">
+          <div className="w-full min-w-full shrink-0 snap-center px-1 flex">
             <div className="w-full bg-[#0A0A0A] rounded-[2.5rem] p-5 md:p-7 shadow-2xl text-white overflow-hidden relative border border-[#FFD700]/30 flex flex-col">
               
               <div 
@@ -283,16 +283,15 @@ const HomePage: React.FC = () => {
                     </div>
                 </div>
                 
-           <button className="w-full bg-[#0A0A0A] border border-[#FFD700] text-[#FFD700] py-3.5 rounded-[1.2rem] font-black uppercase text-[11px] tracking-[0.3em] flex items-center justify-center gap-2 hover:bg-[#FFD700] hover:text-black transition-all shadow-[0_5px_15px_rgba(255,215,0,0.1)] mt-auto cursor-default">
+                <button className="w-full bg-[#0A0A0A] border border-[#FFD700] text-[#FFD700] py-3.5 rounded-[1.2rem] font-black uppercase text-[11px] tracking-[0.3em] flex items-center justify-center gap-2 hover:bg-[#FFD700] hover:text-black transition-all shadow-[0_5px_15px_rgba(255,215,0,0.1)] mt-auto cursor-default">
                     {t('En desarrollo', 'In development')} <i className="fas fa-cog fa-spin text-sm"></i>
                 </button>
               </div>
             </div>
           </div>
 
-        </div>
-        {/* SLIDE 3: NKANTIKAL UARAZ */}
-          <div className="w-full shrink-0 snap-center px-1 flex">
+          {/* SLIDE 3: NKANTIKAL UARAZ */}
+          <div className="w-full min-w-full shrink-0 snap-center px-1 flex">
             <div className="w-full bg-[#0A0A0A] rounded-[2.5rem] p-5 md:p-7 shadow-2xl text-white overflow-hidden relative border border-[#FF9E00]/30 flex flex-col">
               
               <div 
@@ -341,137 +340,43 @@ const HomePage: React.FC = () => {
             </div>
           </div>
 
-       {/* INDICADORES VISUALES DINÁMICOS (Móvil) */}
-<div className="flex justify-center md:hidden gap-3 mt-3">
-    {/* Punto 1 */}
-    <div className={`h-2.5 rounded-full transition-all duration-300 ${
-        activeIndex === 0 
-        ? 'bg-slate-800 dark:bg-white w-5' 
-        : 'bg-transparent border border-slate-400 dark:border-slate-600 w-2.5'
-    }`}></div>
-    
-    {/* Punto 2 */}
-    <div className={`h-2.5 rounded-full transition-all duration-300 ${
-        activeIndex === 1 
-        ? 'bg-slate-800 dark:bg-white w-5' 
-        : 'bg-transparent border border-slate-400 dark:border-slate-600 w-2.5'
-    }`}></div>
-
-    {/* Punto 3 */}
-    <div className={`h-2.5 rounded-full transition-all duration-300 ${
-        activeIndex === 2 
-        ? 'bg-slate-800 dark:bg-white w-5' 
-        : 'bg-transparent border border-slate-400 dark:border-slate-600 w-2.5'
-    }`}></div>
-</div>
-
-<style>{`
-    .hide-scrollbar::-webkit-scrollbar { display: none; }
-    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-`}</style>
-</section>
-      {/* Punto 4 */}
-    <div className={`h-2.5 rounded-full transition-all duration-300 ${
-        activeIndex === 3 
-        ? 'bg-slate-800 dark:bg-white w-5' 
-        : 'bg-transparent border border-slate-400 dark:border-slate-600 w-2.5'
-    }`}></div>
-      
-
-{/* COMUNIDAD Y NEWSLETTER */}
-
-      <section className="bg-[#0A0A0A] rounded-[3.5rem] p-12 text-center relative overflow-hidden shadow-2xl border border-white/10 animate-fadeIn group">
-
-        <div 
-
-          className="absolute inset-0 z-0 bg-cover bg-center opacity-130 mix-blend-luminosity"
-
-          style={{ backgroundImage: "url('https://i.imgur.com/vG4DFPe.jpeg')" }}
-
-        ></div>
-
-        <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/85 to-[#0A0A0A]/40"></div>
-
-        <div className="absolute inset-0 z-0 opacity-40 pointer-events-none" style={{ backgroundImage: 'radial-gradient(#39FF14 0.8px, transparent 0.8px)', backgroundSize: '24px 24px' }}></div>
-
-        <div className="absolute top-0 left-0 w-full h-full z-0 bg-gradient-to-b from-[#39FF14]/5 to-transparent"></div>
-
-
-
-        <div className="relative z-10 space-y-10">
-
-            <div className="w-28 h-16 bg-white/5 backdrop-blur-xl rounded-[2rem] flex items-center justify-center mx-auto border border-white/10 shadow-[0_20px_40px_rgba(0,0,0,0.5)] transition-transform group-hover:scale-105 gap-4 px-6">
-
-                <i className="fab fa-whatsapp text-3xl text-[#39FF14] drop-shadow-[0_0_10px_rgba(57,255,20,0.6)]"></i>
-
-                <div className="w-px h-6 bg-white/20"></div>
-
-                <i className="fas fa-envelope-open-text text-2xl text-white/60"></i>
-
-            </div>
-
-            
-
-            <div className="space-y-4">
-
-                <h3 className="text-4xl md:text-5xl font-black text-white uppercase italic tracking-tighter leading-none">
-
-                    {t('ÚNETE A LA ', 'JOIN THE ')} <br/><span className="text-[#39FF14] drop-shadow-[0_0_15px_rgba(57,255,20,0.4)]">{t('COMUNIDAD', 'COMMUNITY')}</span>
-
-                </h3>
-
-                <p className="text-white/70 text-base font-bold max-w-sm mx-auto leading-relaxed italic">
-
-                    {language === 'es' ? (
-
-                      <>Únete a nuestro <span className="text-white">grupo VIP de WhatsApp</span>. Recibe <span className="text-[#39FF14]">promociones exclusivas</span>, sé parte de nuestro ecosistema para <span className="text-[#39FF14]">importar tecnología sostenible mientras inviertes</span>, obtén <span className="text-[#39FF14]">merch oficial</span>, beneficios en aerolíneas y eventos, pruebas antes que nadie nuestras <span className="text-[#39FF14]">experiencias inmersivas y juegos de montaña</span> en Huaraz Explorer.</>
-
-                    ) : (
-
-                      <>Join our <span className="text-white">VIP WhatsApp group</span>. Get <span className="text-[#39FF14]">exclusive promotions</span>, be part of our ecosystem to <span className="text-[#39FF14]">import sustainable tech while investing</span>, get <span className="text-[#39FF14]">official merch</span>, airline & event benefits, and test our <span className="text-[#39FF14]">immersive mountain games</span> before anyone else on Huaraz Explorer.</>
-
-                    )}
-
-                </p>
-
-            </div>
-
-
-
-            <button 
-
-                onClick={() => navigate('/newsletter')} 
-
-                className="w-full bg-[#39FF14] text-black py-7 rounded-[2.2rem] font-black uppercase text-xs tracking-[0.4em] shadow-[0_20px_50px_rgba(57,255,20,0.3)] hover:bg-white hover:-translate-y-1 transition-all active:scale-95 flex items-center justify-center gap-4 overflow-hidden relative"
-
-            >
-
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover:animate-[shimmer_2s_infinite]"></div>
-
-                {t('UNIRME AHORA', 'JOIN NOW')} <i className="fas fa-arrow-right text-[10px]"></i>
-
-            </button>
-
-
-
-            <p className="text-[9px] font-black text-white/20 uppercase tracking-[0.6em]">HUARAZ EXPLORER • {t('RED DE INNOVADORES', 'INNOVATORS NETWORK')}</p>
-
         </div>
 
+        {/* INDICADORES VISUALES DINÁMICOS (Móvil) */}
+        <div className="flex justify-center md:hidden gap-3 mt-3">
+          {/* Punto 1 */}
+          <div className={`h-2.5 rounded-full transition-all duration-300 ${
+              activeIndex === 0 
+              ? 'bg-slate-800 dark:bg-white w-5' 
+              : 'bg-transparent border border-slate-400 dark:border-slate-600 w-2.5'
+          }`}></div>
+          
+          {/* Punto 2 */}
+          <div className={`h-2.5 rounded-full transition-all duration-300 ${
+              activeIndex === 1 
+              ? 'bg-slate-800 dark:bg-white w-5' 
+              : 'bg-transparent border border-slate-400 dark:border-slate-600 w-2.5'
+          }`}></div>
 
+          {/* Punto 3 */}
+          <div className={`h-2.5 rounded-full transition-all duration-300 ${
+              activeIndex === 2 
+              ? 'bg-slate-800 dark:bg-white w-5' 
+              : 'bg-transparent border border-slate-400 dark:border-slate-600 w-2.5'
+          }`}></div>
+
+          {/* Punto 4 */}
+          <div className={`h-2.5 rounded-full transition-all duration-300 ${
+              activeIndex === 3 
+              ? 'bg-slate-800 dark:bg-white w-5' 
+              : 'bg-transparent border border-slate-400 dark:border-slate-600 w-2.5'
+          }`}></div>
+        </div>
 
         <style>{`
-
-          @keyframes shimmer {
-
-            0% { transform: translateX(-100%); }
-
-            100% { transform: translateX(100%); }
-
-          }
-
+          .hide-scrollbar::-webkit-scrollbar { display: none; }
+          .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         `}</style>
-
       </section>
       
 
