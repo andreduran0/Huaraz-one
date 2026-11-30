@@ -319,8 +319,8 @@ const HomePage: React.FC = () => {
                 
                 <div className="bg-black/35 backdrop-blur-sm border border-white/15 rounded-[1.8rem] p-5 mb-5 flex-grow flex flex-col justify-center shadow-xl">
                     <h4 className="text-xl md:text-2xl font-black uppercase tracking-tighter mb-2 leading-tight text-white drop-shadow-md">
-                        {t('Supervivencia Andina &', 'Andean Survival &')} <br/>
-                        <span className="text-[#FF9E00] italic drop-shadow-[0_2px_10px_rgba(255,158,0,0.8)]">{t('Experiencias Gratis', 'Free Experiences')}</span>
+                        {t('Explora Jugando &', 'Andean Survival &')} <br/>
+                        <span className="text-[#FF9E00] italic drop-shadow-[0_2px_10px_rgba(255,158,0,0.8)]">{t('Juegos de montaña', 'Games Montains')}</span>
                     </h4>
                     <p className="text-white/95 font-medium leading-relaxed mb-3 text-xs drop-shadow">
                         {t('Recorre y escala los nevados de la Cordillera Blanca para salvar a la humanidad. Atrapa globos flotantes de marcas locales y desbloquea experiencias gratuitas en Huaraz.', 'Explore and climb the snowy peaks of the Cordillera Blanca to save humanity. Catch floating local brand balloons and unlock free experiences in Huaraz.')}
