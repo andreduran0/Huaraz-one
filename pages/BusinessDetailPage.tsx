@@ -221,262 +221,524 @@ const BusinessDetailPage: React.FC = () => {
   const rawWebsite = cleanText(extraData.website) || cleanText(bAny.website);
 
 // TODOS LOS useMemo VAN SIEMPRE ARRIBA DE CUALQUIER RETURN CONDICIONAL
-  const combinedMenuImages = useMemo(() => {
-    const baseMenu = Array.isArray(business?.menuImages)
-      ? business.menuImages.map((u) => cleanText(u)).filter(Boolean)
-      : [];
 
-    const dbImagePages = parsedMenuFromDb.filter((u) => !isPdfUrl(u));
-    return Array.from(new Set([...dbImagePages, ...baseMenu]));
-  }, [business?.menuImages, parsedMenuFromDb]);
+const combinedMenuImages = useMemo(() => {
 
-  const combinedGalleryPhotos = useMemo(() => {
-    const basePhotos = Array.isArray(business?.photos)
-      ? business.photos.map((u) => cleanText(u)).filter(Boolean)
-      : [];
+const baseMenu = Array.isArray(business?.menuImages)
 
-    if (Array.isArray(extraData.gallery_urls)) {
-      return extraData.gallery_urls.map((u) => cleanText(u)).filter(Boolean);
-    }
+? business.menuImages.map((u) => cleanText(u)).filter(Boolean)
 
-    return basePhotos;
-  }, [business?.photos, extraData.gallery_urls]);
+: [];
 
-  const websiteLinks = useMemo(() => {
-    if (!rawWebsite) return [];
-    const tokens = rawWebsite
-      .split(/[\s,;|]+/)
-      .map((item) => cleanText(item))
-      .filter(Boolean);
 
-    const normalized = tokens.map((item) =>
-      /^https?:\/\//i.test(item) ? item : `https://${item}`
-    );
 
-    return Array.from(new Set(normalized));
-  }, [rawWebsite]);
+const dbImagePages = parsedMenuFromDb.filter((u) => !isPdfUrl(u));
 
-  if (loadingBusiness) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="text-center space-y-4">
-          <p className="font-black text-slate-400 uppercase tracking-widest text-xs">Cargando negocio...</p>
-        </div>
-      </div>
-    );
-  }
+return Array.from(new Set([...dbImagePages, ...baseMenu]));
 
-  if (!business) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="text-center space-y-4">
-          <p className="font-black text-slate-400 uppercase tracking-widest text-xs">Negocio no encontrado</p>
-        </div>
-      </div>
-    );
-  }
+}, [business?.menuImages, parsedMenuFromDb]);
 
-  const heroImage =
-    cleanText(extraData.imagen_url) ||
-    cleanText(bAny.imagen_url) ||
-    cleanText(business.photos?.[0]) ||
-    '';
-  const displayAddress = cleanText(extraData.location) || cleanText(business.address);
-  const displayPhone = cleanText(extraData.phone) || cleanText(business.phone);
-  const rawWhatsapp =
-    cleanText(extraData.whatsapp_number) ||
-    cleanText(extraData.whatsapp) ||
-    cleanText(business.whatsapp);
-  const cleanWhatsapp = rawWhatsapp.replace(/[^0-9]/g, '');
-  const openingHoursText = cleanText(extraData.opening_hours) || cleanText(bAny.opening_hours);
-  const culturalDescriptionText =
-    cleanText(extraData.cultural_description) || cleanText(bAny.cultural_description);
-  const catalogType = (cleanText(extraData.catalog_type) || cleanText(bAny.catalog_type) || 'carta').toLowerCase();
-  const displayDescription = cleanText(extraData.description) || cleanText(business.description);
 
-  const isSponsored = business.adLevel !== AdLevel.NONE;
-  const hasMenuImages = combinedMenuImages.length > 0;
-  const hasAnyMenu = hasMenuImages || Boolean(rawMenuUrl);
-  const categoryText = String(business.category || '').toLowerCase();
+
+const combinedGalleryPhotos = useMemo(() => {
+
+const basePhotos = Array.isArray(business?.photos)
+
+? business.photos.map((u) => cleanText(u)).filter(Boolean)
+
+: [];
+
+const extraGallery = Array.isArray(extraData.gallery_urls)
+
+? extraData.gallery_urls.map((u) => cleanText(u)).filter(Boolean)
+
+: [];
+
+for (const url of extraGallery) {
+
+if (url && !basePhotos.includes(url)) {
+
+basePhotos.push(url);
+
+}
+
+}
+
+return basePhotos;
+
+}, [business?.photos, extraData.gallery_urls]);
+
+
+
+const websiteLinks = useMemo(() => {
+
+if (!rawWebsite) return [];
+
+const tokens = rawWebsite
+
+.split(/[\s,;|]+/)
+
+.map((item) => cleanText(item))
+
+.filter(Boolean);
+
+
+
+const normalized = tokens.map((item) =>
+
+/^https?:\/\//i.test(item) ? item : `https://${item}`
+
+);
+
+
+
+return Array.from(new Set(normalized));
+
+}, [rawWebsite]);
+
+
+
+if (loadingBusiness) {
+
+return (
+
+<div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+
+<div className="text-center space-y-4">
+
+<p className="font-black text-slate-400 uppercase tracking-widest text-xs">Cargando negocio...</p>
+
+</div>
+
+</div>
+
+);
+
+}
+
+
+
+if (!business) {
+
+return (
+
+<div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+
+<div className="text-center space-y-4">
+
+<p className="font-black text-slate-400 uppercase tracking-widest text-xs">Negocio no encontrado</p>
+
+</div>
+
+</div>
+
+);
+
+}
+
+
+
+const heroImage =
+
+cleanText(extraData.imagen_url) ||
+
+cleanText(bAny.imagen_url) ||
+
+cleanText(business.photos?.[0]) ||
+
+'';
+
+const displayAddress = cleanText(extraData.location) || cleanText(business.address);
+
+const displayPhone = cleanText(extraData.phone) || cleanText(business.phone);
+
+const rawWhatsapp =
+
+cleanText(extraData.whatsapp_number) ||
+
+cleanText(extraData.whatsapp) ||
+
+cleanText(business.whatsapp);
+
+const cleanWhatsapp = rawWhatsapp.replace(/[^0-9]/g, '');
+
+const openingHoursText = cleanText(extraData.opening_hours) || cleanText(bAny.opening_hours);
+
+const culturalDescriptionText =
+
+cleanText(extraData.cultural_description) || cleanText(bAny.cultural_description);
+
+const catalogType = (cleanText(extraData.catalog_type) || cleanText(bAny.catalog_type) || 'carta').toLowerCase();
+
+const displayDescription = cleanText(extraData.description) || cleanText(business.description);
+
+
+
+const isSponsored = business.adLevel !== AdLevel.NONE;
+
+const hasMenuImages = combinedMenuImages.length > 0;
+
+const hasAnyMenu = hasMenuImages || Boolean(rawMenuUrl);
+
+const categoryText = String(business.category || '').toLowerCase();
+
+
 
 const getCatalogLabel = () => {
-    if (catalogType === 'catalogo') return 'Ver Catálogo';
-    if (catalogType === 'tarifario') return 'Ver Tarifario';
-    if (catalogType === 'habitaciones') return 'Ver Habitaciones / Tarifas';
-    return 'Ver Carta / Menú';
-  };
 
-  const openLightbox = (index: number, mode: 'gallery' | 'menu') => {
-    setCurrentImageIndex(index);
-    setLightboxMode(mode);
-    setIsLightboxOpen(true);
-  };
+if (catalogType === 'catalogo') return 'Ver Catálogo';
 
-  const closeLightbox = () => setIsLightboxOpen(false);
+if (catalogType === 'tarifario') return 'Ver Tarifario';
 
-  const currentImages = lightboxMode === 'gallery' ? combinedGalleryPhotos : combinedMenuImages;
+if (catalogType === 'habitaciones') return 'Ver Habitaciones / Tarifas';
 
-  const nextImage = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (currentImages.length === 0) return;
-    setCurrentImageIndex((prev) => (prev + 1) % currentImages.length);
-  };
+return 'Ver Carta / Menú';
 
-  const prevImage = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (currentImages.length === 0) return;
-    setCurrentImageIndex((prev) => (prev - 1 + currentImages.length) % currentImages.length);
-  };
+};
 
-  const mapUrl = business.googleMapsQuery
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.googleMapsQuery)}`
-    : business.lat && business.lng
-    ? `https://www.google.com/maps/search/?api=1&query=${business.lat},${business.lng}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${business.name} ${displayAddress}`)}`;
 
-  // LÓGICA DE MENSAJES DE WHATSAPP
-  const getWhatsappMessage = () => {
-    const customMsg = cleanText(extraData.default_message);
-    if (customMsg) return customMsg;
-    if (categoryText === 'education') return `Hola, quisiera solicitar una entrevista para el ${business.name}. Lo vi en Huaraz Explorer.`;
-    if (categoryText === 'exchange' || categoryText === 'services') return `Hola, quisiera consultar el tipo de cambio en ${business.name}. Lo vi en Huaraz Explorer.`;
-    if (categoryText === 'health') return `Hola, quisiera agendar una cita en ${business.name}. Lo vi en Huaraz Explorer.`;
-    if (categoryText.includes('tour') || categoryText.includes('agency') || categoryText.includes('tour_agency')) {
-      return `Hola, quisiera consultar sobre los tours y paquetes de ${business.name}. Lo vi en Huaraz Explorer.`;
-    }
-    return `Hola, quisiera hacer una reserva o consulta en ${business.name}. Lo vi en Huaraz Explorer.`;
-  };
-  const whatsappMessage = encodeURIComponent(getWhatsappMessage());
 
-  // LÓGICA DEL TÍTULO DE LA CARTA / HABITACIONES / TOURS
-  const getMenuTitle = () => {
-    const nameLower = String(business.name || '').toLowerCase();
+const openLightbox = (index: number, mode: 'gallery' | 'menu') => {
 
-    if (nameLower.includes('chasing') || categoryText.includes('tour') || categoryText.includes('agency') || categoryText.includes('agencia')) {
-      return { prefix: 'NUESTROS ', highlight: 'TOURS Y DESTINOS', subtitle: 'Explora las mejores rutas y expediciones' };
-    }
-    if (catalogType === 'catalogo') {
-      return { prefix: 'NUESTRO ', highlight: 'CATÁLOGO', subtitle: 'Explora nuestros productos disponibles' };
-    }
-    if (catalogType === 'tarifario') {
-      return { prefix: 'NUESTRO ', highlight: 'TARIFARIO', subtitle: 'Consulta nuestras tarifas y paquetes' };
-    }
-    if (categoryText === 'education') return { prefix: 'NUESTRA PROPUESTA ', highlight: 'EDUCATIVA', subtitle: 'Conoce nuestro modelo de enseñanza' };
-    if (categoryText === 'exchange' || categoryText === 'services') return { prefix: 'NUESTROS ', highlight: 'SERVICIOS', subtitle: 'Conoce nuestras opciones' };
-    if (categoryText === 'health') return { prefix: 'NUESTRAS ', highlight: 'ESPECIALIDADES', subtitle: 'Conoce nuestros servicios médicos' };
-    if (categoryText === 'hotel') return { prefix: 'NUESTRAS ', highlight: 'HABITACIONES', subtitle: 'Conoce nuestras opciones de descanso' };
+setCurrentImageIndex(index);
 
-    return { prefix: 'NUESTRA ', highlight: 'CARTA', subtitle: 'Consulta nuestros platos y especialidades' };
-  };
-  const menuTitle = getMenuTitle();
+setLightboxMode(mode);
 
-  // LÓGICA INTELIGENTE DE RESERVAS
-  const getReservationData = () => {
-    const nameLower = String(business.name || '').toLowerCase();
+setIsLightboxOpen(true);
 
-    if (nameLower.includes('chasing') || categoryText.includes('tour') || categoryText.includes('agency') || categoryText.includes('agencia')) {
-      return { tag: 'RESERVA DE TOUR', icon: 'fa-compass', prefix: 'PLANEA TU ', highlight: 'AVENTURA', desc: 'Vive expediciones inolvidables por la Cordillera Blanca con guías profesionales.', btn: 'Reservar Tour' };
-    } else if (nameLower.includes('inka frut')) {
-      return { tag: 'RESERVA INMEDIATA', icon: 'fa-leaf', prefix: 'EXPERIENCIA ', highlight: 'NOVOANDINA', desc: 'Fusión de cocina contemporánea con insumos y platos tradicionales de la Región de Áncash con opciones vegetarianas. (S/ 50 - S/ 80)', btn: 'Reservar Mesa' };
-    } else if (categoryText === 'hotel') {
-      return { tag: 'RESERVA INMEDIATA', icon: 'fa-bed', prefix: 'ASEGURA TU ', highlight: 'DESCANSO', desc: 'Vive la mejor experiencia de confort y relajación en Huaraz.', btn: 'Reservar Habitación' };
-    } else if (categoryText === 'restaurant' || categoryText === 'food') {
-      return { tag: 'RESERVA INMEDIATA', icon: 'fa-utensils', prefix: 'ASEGURA TU ', highlight: 'MESA', desc: 'Deleita tu paladar con nuestra gastronomía y atención de primera.', btn: 'Reservar Mesa' };
-    } else if (categoryText === 'education') {
-      return { tag: 'INSCRIPCIÓN', icon: 'fa-user-graduate', prefix: 'FORJA TU ', highlight: 'FUTURO', desc: 'Únete a la institución que forma a los líderes del mañana en la región.', btn: 'Solicitar Entrevista' };
-    } else if (categoryText === 'exchange' || categoryText === 'services') {
-      return { tag: 'ATENCIÓN RÁPIDA', icon: 'fa-money-bill-wave', prefix: 'CAMBIA CON ', highlight: 'SEGURIDAD', desc: 'Cotiza el mejor tipo de cambio de forma rápida y 100% confiable.', btn: 'Cotizar Cambio' };
-    } else if (categoryText === 'health') {
-      return { tag: 'ATENCIÓN MÉDICA', icon: 'fa-stethoscope', prefix: 'CUIDA TU ', highlight: 'SALUD', desc: 'Pon tu bienestar en manos de los mejores especialistas.', btn: 'Agendar Cita' };
-    } else {
-      return { tag: 'RESERVA INMEDIATA', icon: 'fa-calendar-check', prefix: 'ASEGURA TU LUGAR EN ', highlight: 'LA CIMA', desc: 'Vive la mejor experiencia de Huaraz con nuestra atención de primera.', btn: 'Reservar Ahora' };
-    }
-  };
-  const resData = getReservationData();
-  const customExpTitle =
-    cleanText(extraData.experience_title) || cleanText(bAny.experience_title);
-  const customExpDesc =
-    cleanText(extraData.experience_description) || cleanText(bAny.experience_description);
-  const customReserveBtn =
-    cleanText(extraData.reserve_cta_label) || cleanText(bAny.reserve_cta_label);
+};
 
-  // Separa automáticamente la última palabra del título para pintarla en naranja (#F58220)
-  const titleWords = customExpTitle.split(/\s+/).filter(Boolean);
-  const customHighlight = titleWords.length > 0 ? titleWords[titleWords.length - 1] : '';
-  const customPrefix =
-    titleWords.length > 1 ? `${titleWords.slice(0, -1).join(' ')} ` : '';
 
-  const finalResData = {
-    ...resData,
-    prefix: customExpTitle ? customPrefix : resData.prefix,
-    highlight: customExpTitle ? customHighlight : resData.highlight,
-    desc: customExpDesc || resData.desc,
-    btn: customReserveBtn || resData.btn,
-  };
-  const handleReservationClick = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (!business) return;
-    setIsBooking(true);
 
-    try {
-      const uniqueCode = 'HX-' + Math.random().toString(36).substr(2, 4).toUpperCase();
-      const supabase = getSupabase();
+const closeLightbox = () => setIsLightboxOpen(false);
 
-      if (supabase) {
-        const { error: trackingError } = await supabase
-          .from('reservations_tracking')
-          .insert([{
-            business_id: trackingId || business.id,
-            business_name: business.name,
-            voucher_code: uniqueCode,
-            status: 'whatsapp_redirected',
-            created_at: new Date().toISOString()
-          }]);
 
-        if (trackingError) console.error("Error en reservations_tracking:", trackingError);
 
-        const { error: voucherError } = await supabase
-          .from('vouchers_issued')
-          .insert([{
-            business_id: trackingId,
-            business_name: business.name,
-            voucher_code: uniqueCode,
-            status: 'issued'
-          }]);
+const currentImages = lightboxMode === 'gallery' ? combinedGalleryPhotos : combinedMenuImages;
 
-        if (voucherError) console.error("Error en vouchers_issued:", voucherError);
-      }
 
-      const baseMessage = getWhatsappMessage();
-      const finalMessage = `${baseMessage} \n\n🎫 *Mi código de Huaraz Explorer es:* ${uniqueCode}`;
-      const targetWa = cleanWhatsapp || '';
-      const finalWhatsappUrl = `https://wa.me/${targetWa}?text=${encodeURIComponent(finalMessage)}`;
 
-      void logClick(
-        `Detalle - ${business.name} - Voucher: ${uniqueCode}`,
-        'detail_reserve_click',
-        trackingId
-      );
-      window.open(finalWhatsappUrl, '_blank');
-    } catch (err) {
-      console.error("Error inesperado al generar reserva:", err);
-    } finally {
-      setIsBooking(false);
-    }
-  };
+const nextImage = (e: React.MouseEvent) => {
 
-  const scheduleEntries = business.schedule
-    ? Object.entries(business.schedule).filter(([, hours]) => Boolean(cleanText(hours as string)))
-    : [];
+e.stopPropagation();
 
-  const displayLogo =
-    cleanText(extraData.logo_url) ||
-    cleanText(bAny.logo_url) ||
-    cleanText((business as any).logo) ||
-    '';
+if (currentImages.length === 0) return;
 
-  return (
-    <div className="bg-slate-50 dark:bg-slate-950 min-h-screen relative font-['Plus_Jakarta_Sans']">
+setCurrentImageIndex((prev) => (prev + 1) % currentImages.length);
+
+};
+
+
+
+const prevImage = (e: React.MouseEvent) => {
+
+e.stopPropagation();
+
+if (currentImages.length === 0) return;
+
+setCurrentImageIndex((prev) => (prev - 1 + currentImages.length) % currentImages.length);
+
+};
+
+
+
+const mapUrl = business.googleMapsQuery
+
+? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.googleMapsQuery)}`
+
+: business.lat && business.lng
+
+? `https://www.google.com/maps/search/?api=1&query=${business.lat},${business.lng}`
+
+: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${business.name} ${displayAddress}`)}`;
+
+
+
+// LÓGICA DE MENSAJES DE WHATSAPP
+
+const getWhatsappMessage = () => {
+
+const customMsg = cleanText(extraData.default_message);
+
+if (customMsg) return customMsg;
+
+if (categoryText === 'education') return `Hola, quisiera solicitar una entrevista para el ${business.name}. Lo vi en Huaraz Explorer.`;
+
+if (categoryText === 'exchange' || categoryText === 'services') return `Hola, quisiera consultar el tipo de cambio en ${business.name}. Lo vi en Huaraz Explorer.`;
+
+if (categoryText === 'health') return `Hola, quisiera agendar una cita en ${business.name}. Lo vi en Huaraz Explorer.`;
+
+if (categoryText.includes('tour') || categoryText.includes('agency') || categoryText.includes('tour_agency')) {
+
+return `Hola, quisiera consultar sobre los tours y paquetes de ${business.name}. Lo vi en Huaraz Explorer.`;
+
+}
+
+return `Hola, quisiera hacer una reserva o consulta en ${business.name}. Lo vi en Huaraz Explorer.`;
+
+};
+
+const whatsappMessage = encodeURIComponent(getWhatsappMessage());
+
+
+
+// LÓGICA DEL TÍTULO DE LA CARTA / HABITACIONES / TOURS
+
+const getMenuTitle = () => {
+
+const nameLower = String(business.name || '').toLowerCase();
+
+
+
+if (nameLower.includes('chasing') || categoryText.includes('tour') || categoryText.includes('agency') || categoryText.includes('agencia')) {
+
+return { prefix: 'NUESTROS ', highlight: 'TOURS Y DESTINOS', subtitle: 'Explora las mejores rutas y expediciones' };
+
+}
+
+if (catalogType === 'catalogo') {
+
+return { prefix: 'NUESTRO ', highlight: 'CATÁLOGO', subtitle: 'Explora nuestros productos disponibles' };
+
+}
+
+if (catalogType === 'tarifario') {
+
+return { prefix: 'NUESTRO ', highlight: 'TARIFARIO', subtitle: 'Consulta nuestras tarifas y paquetes' };
+
+}
+
+if (categoryText === 'education') return { prefix: 'NUESTRA PROPUESTA ', highlight: 'EDUCATIVA', subtitle: 'Conoce nuestro modelo de enseñanza' };
+
+if (categoryText === 'exchange' || categoryText === 'services') return { prefix: 'NUESTROS ', highlight: 'SERVICIOS', subtitle: 'Conoce nuestras opciones' };
+
+if (categoryText === 'health') return { prefix: 'NUESTRAS ', highlight: 'ESPECIALIDADES', subtitle: 'Conoce nuestros servicios médicos' };
+
+if (categoryText === 'hotel') return { prefix: 'NUESTRAS ', highlight: 'HABITACIONES', subtitle: 'Conoce nuestras opciones de descanso' };
+
+
+
+return { prefix: 'NUESTRA ', highlight: 'CARTA', subtitle: 'Consulta nuestros platos y especialidades' };
+
+};
+
+const menuTitle = getMenuTitle();
+
+
+
+// LÓGICA INTELIGENTE DE RESERVAS
+
+const getReservationData = () => {
+
+const nameLower = String(business.name || '').toLowerCase();
+
+
+
+if (nameLower.includes('chasing') || categoryText.includes('tour') || categoryText.includes('agency') || categoryText.includes('agencia')) {
+
+return { tag: 'RESERVA DE TOUR', icon: 'fa-compass', prefix: 'PLANEA TU ', highlight: 'AVENTURA', desc: 'Vive expediciones inolvidables por la Cordillera Blanca con guías profesionales.', btn: 'Reservar Tour' };
+
+} else if (nameLower.includes('inka frut')) {
+
+return { tag: 'RESERVA INMEDIATA', icon: 'fa-leaf', prefix: 'EXPERIENCIA ', highlight: 'NOVOANDINA', desc: 'Fusión de cocina contemporánea con insumos y platos tradicionales de la Región de Áncash con opciones vegetarianas. (S/ 50 - S/ 80)', btn: 'Reservar Mesa' };
+
+} else if (categoryText === 'hotel') {
+
+return { tag: 'RESERVA INMEDIATA', icon: 'fa-bed', prefix: 'ASEGURA TU ', highlight: 'DESCANSO', desc: 'Vive la mejor experiencia de confort y relajación en Huaraz.', btn: 'Reservar Habitación' };
+
+} else if (categoryText === 'restaurant' || categoryText === 'food') {
+
+return { tag: 'RESERVA INMEDIATA', icon: 'fa-utensils', prefix: 'ASEGURA TU ', highlight: 'MESA', desc: 'Deleita tu paladar con nuestra gastronomía y atención de primera.', btn: 'Reservar Mesa' };
+
+} else if (categoryText === 'education') {
+
+return { tag: 'INSCRIPCIÓN', icon: 'fa-user-graduate', prefix: 'FORJA TU ', highlight: 'FUTURO', desc: 'Únete a la institución que forma a los líderes del mañana en la región.', btn: 'Solicitar Entrevista' };
+
+} else if (categoryText === 'exchange' || categoryText === 'services') {
+
+return { tag: 'ATENCIÓN RÁPIDA', icon: 'fa-money-bill-wave', prefix: 'CAMBIA CON ', highlight: 'SEGURIDAD', desc: 'Cotiza el mejor tipo de cambio de forma rápida y 100% confiable.', btn: 'Cotizar Cambio' };
+
+} else if (categoryText === 'health') {
+
+return { tag: 'ATENCIÓN MÉDICA', icon: 'fa-stethoscope', prefix: 'CUIDA TU ', highlight: 'SALUD', desc: 'Pon tu bienestar en manos de los mejores especialistas.', btn: 'Agendar Cita' };
+
+} else {
+
+return { tag: 'RESERVA INMEDIATA', icon: 'fa-calendar-check', prefix: 'ASEGURA TU LUGAR EN ', highlight: 'LA CIMA', desc: 'Vive la mejor experiencia de Huaraz con nuestra atención de primera.', btn: 'Reservar Ahora' };
+
+}
+
+};
+
+const resData = getReservationData();
+
+const customExpTitle =
+
+cleanText(extraData.experience_title) || cleanText(bAny.experience_title);
+
+const customExpDesc =
+
+cleanText(extraData.experience_description) || cleanText(bAny.experience_description);
+
+const customReserveBtn =
+
+cleanText(extraData.reserve_cta_label) || cleanText(bAny.reserve_cta_label);
+
+
+
+// Separa automáticamente la última palabra del título para pintarla en naranja (#F58220)
+
+const titleWords = customExpTitle.split(/\s+/).filter(Boolean);
+
+const customHighlight = titleWords.length > 0 ? titleWords[titleWords.length - 1] : '';
+
+const customPrefix =
+
+titleWords.length > 1 ? `${titleWords.slice(0, -1).join(' ')} ` : '';
+
+
+
+const finalResData = {
+
+...resData,
+
+prefix: customExpTitle ? customPrefix : resData.prefix,
+
+highlight: customExpTitle ? customHighlight : resData.highlight,
+
+desc: customExpDesc || resData.desc,
+
+btn: customReserveBtn || resData.btn,
+
+};
+
+const handleReservationClick = async (e: React.MouseEvent) => {
+
+e.preventDefault();
+
+if (!business) return;
+
+setIsBooking(true);
+
+
+
+try {
+
+const uniqueCode = 'HX-' + Math.random().toString(36).substr(2, 4).toUpperCase();
+
+const supabase = getSupabase();
+
+
+
+if (supabase) {
+
+const { error: trackingError } = await supabase
+
+.from('reservations_tracking')
+
+.insert([{
+
+business_id: trackingId || business.id,
+
+business_name: business.name,
+
+voucher_code: uniqueCode,
+
+status: 'whatsapp_redirected',
+
+created_at: new Date().toISOString()
+
+}]);
+
+
+
+if (trackingError) console.error("Error en reservations_tracking:", trackingError);
+
+
+
+const { error: voucherError } = await supabase
+
+.from('vouchers_issued')
+
+.insert([{
+
+business_id: trackingId,
+
+business_name: business.name,
+
+voucher_code: uniqueCode,
+
+status: 'issued'
+
+}]);
+
+
+
+if (voucherError) console.error("Error en vouchers_issued:", voucherError);
+
+}
+
+
+
+const baseMessage = getWhatsappMessage();
+
+const finalMessage = `${baseMessage} \n\n🎫 *Mi código de Huaraz Explorer es:* ${uniqueCode}`;
+
+const targetWa = cleanWhatsapp || '';
+
+const finalWhatsappUrl = `https://wa.me/${targetWa}?text=${encodeURIComponent(finalMessage)}`;
+
+
+
+void logClick(
+
+`Detalle - ${business.name} - Voucher: ${uniqueCode}`,
+
+'detail_reserve_click',
+
+trackingId
+
+);
+
+window.open(finalWhatsappUrl, '_blank');
+
+} catch (err) {
+
+console.error("Error inesperado al generar reserva:", err);
+
+} finally {
+
+setIsBooking(false);
+
+}
+
+};
+
+
+
+const scheduleEntries = business.schedule
+
+? Object.entries(business.schedule).filter(([, hours]) => Boolean(cleanText(hours as string)))
+
+: [];
+
+
+
+const displayLogo =
+
+cleanText(extraData.logo_url) ||
+
+cleanText(bAny.logo_url) ||
+
+cleanText((business as any).logo) ||
+
+'';
+
+
+
+return (
+
+<div className="bg-slate-50 dark:bg-slate-950 min-h-screen relative font-['Plus_Jakarta_Sans']">
 
 {/* HERO SECTION CON FONDO DINÁMICO OSCURECIDO */}
       <div
