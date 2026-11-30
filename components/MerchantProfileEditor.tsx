@@ -379,6 +379,9 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
         p_experience_title: experienceTitle.trim() || null,
         p_experience_description: experienceDescription.trim() || null,
         p_reserve_cta_label: reserveCtaLabel.trim() || null,
+        p_gallery_urls: sanitizedGallery,
+       p_menu_url: serializedMenu,
+       p_catalog_type: catalogType || 'carta',
       });
 
       if (error) {
