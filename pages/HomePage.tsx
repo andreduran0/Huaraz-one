@@ -340,8 +340,6 @@ const HomePage: React.FC = () => {
             </div>
           </div>
 
-        </div>
-
         {/* INDICADORES VISUALES DINÁMICOS (Móvil) */}
         <div className="flex justify-center md:hidden gap-3 mt-3">
           {/* Punto 1 */}
