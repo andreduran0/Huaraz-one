@@ -4,6 +4,14 @@ import { useAppContext } from '../context/AppContext';
 
 export interface EditableMerchantBusiness {
   id: string;
+  title: string;
+  event_type: 'festividad' | 'evento' | 'promocion' | 'musica' | 'gastronomia';
+  start_date: string;
+  end_date?: string;
+  start_time?: string;
+  description?: string;
+  flyer_url?: string;
+  is_active: boolean;
   name: string;
   category: string | null;
   city: string | null;
@@ -211,6 +219,17 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
   const illustratedImgRef = useRef<HTMLImageElement | null>(null);
   const [illustratedZoom, setIllustratedZoom] = useState<number>(1);
   const [isDraggingIllustratedPin, setIsDraggingIllustratedPin] = useState<boolean>(false);
+  const [events, setEvents] = useState<MerchantEventItem[]>(
+  Array.isArray((business as any).events) ? (business as any).events : []
+);
+const [newEventTitle, setNewEventTitle] = useState('');
+const [newEventType, setNewEventType] = useState<MerchantEventItem['event_type']>('festividad');
+const [newEventDate, setNewEventDate] = useState('');
+const [newEventEndDate, setNewEventEndDate] = useState('');
+const [newEventTime, setNewEventTime] = useState('');
+const [newEventDescription, setNewEventDescription] = useState('');
+const [newEventFlyer, setNewEventFlyer] = useState('');
+const [editingEventId, setEditingEventId] = useState<string | null>(null);
 
   const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
   const [coverUrl, setCoverUrl] = useState(
@@ -511,6 +530,80 @@ const updateIllustratedFromPointer = (clientX: number, clientY: number) => {
     setIllustratedLat(lat.toFixed(6));
     setIllustratedLng(lng.toFixed(6));
   };
+  const resetEventForm = () => {
+  setEditingEventId(null);
+  setNewEventTitle('');
+  setNewEventType('festividad');
+  setNewEventDate('');
+  setNewEventEndDate('');
+  setNewEventTime('');
+  setNewEventDescription('');
+  setNewEventFlyer('');
+};
+
+const handleSaveEventDraft = () => {
+  if (!newEventTitle.trim() || !newEventDate.trim()) return;
+
+  if (editingEventId) {
+    setEvents((prev) =>
+      prev.map((ev) =>
+        ev.id === editingEventId
+          ? {
+              ...ev,
+              title: newEventTitle.trim(),
+              event_type: newEventType,
+              start_date: newEventDate,
+              end_date: newEventEndDate || undefined,
+              start_time: newEventTime || undefined,
+              description: newEventDescription.trim() || undefined,
+              flyer_url: newEventFlyer.trim() || undefined,
+            }
+          : ev
+      )
+    );
+    resetEventForm();
+    return;
+  }
+
+  const created: MerchantEventItem = {
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+    title: newEventTitle.trim(),
+    event_type: newEventType,
+    start_date: newEventDate,
+    end_date: newEventEndDate || undefined,
+    start_time: newEventTime || undefined,
+    description: newEventDescription.trim() || undefined,
+    flyer_url: newEventFlyer.trim() || undefined,
+    is_active: true,
+  };
+
+  setEvents((prev) => [created, ...prev]);
+  resetEventForm();
+};
+
+const handleEditEvent = (ev: MerchantEventItem) => {
+  setEditingEventId(ev.id);
+  setNewEventTitle(ev.title);
+  setNewEventType(ev.event_type);
+  setNewEventDate(ev.start_date);
+  setNewEventEndDate(ev.end_date || '');
+  setNewEventTime(ev.start_time || '');
+  setNewEventDescription(ev.description || '');
+  setNewEventFlyer(ev.flyer_url || '');
+};
+
+const handleToggleEventActive = (id: string) => {
+  setEvents((prev) =>
+    prev.map((ev) => (ev.id === id ? { ...ev, is_active: !ev.is_active } : ev))
+  );
+};
+
+const handleDeleteEvent = (id: string) => {
+  setEvents((prev) => prev.filter((ev) => ev.id !== id));
+  if (editingEventId === id) {
+    resetEventForm();
+  }
+};
 
   const illustratedMarkerPercent = useMemo(() => {
     const latNum = parseCoordNumber(illustratedLat);
@@ -1223,6 +1316,193 @@ const updateIllustratedFromPointer = (clientX: number, clientY: number) => {
               </a>
             )}
           </div>
+          {/* TARJETA 6: EVENTOS Y FESTIVIDADES */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+              6. Eventos y Festividades del Negocio
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Publica celebraciones, música en vivo, festividades locales o promociones especiales para los visitantes.
+            </p>
+          </div>
+          <span className="text-[11px] font-bold text-[#2A4D69] bg-[#2A4D69]/10 px-3 py-1 rounded-full">
+            {events.length} {events.length === 1 ? 'evento' : 'eventos'}
+          </span>
+        </div>
+
+        <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/50">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="space-y-1 sm:col-span-2 lg:col-span-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                Título del evento o festividad *
+              </label>
+              <input
+                type="text"
+                value={newEventTitle}
+                onChange={(e) => setNewEventTitle(e.target.value)}
+                placeholder="Ej. Noche de Música Andina o Festival del Café"
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">Tipo</label>
+              <select
+                value={newEventType}
+                onChange={(e) => setNewEventType(e.target.value as MerchantEventItem['event_type'])}
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              >
+                <option value="festividad">Festividad</option>
+                <option value="evento">Evento especial</option>
+                <option value="musica">Música / Cultura</option>
+                <option value="gastronomia">Gastronomía / Cata</option>
+                <option value="promocion">Promoción de temporada</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">Fecha de inicio *</label>
+              <input
+                type="date"
+                value={newEventDate}
+                onChange={(e) => setNewEventDate(e.target.value)}
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">Fecha de fin (opcional)</label>
+              <input
+                type="date"
+                value={newEventEndDate}
+                onChange={(e) => setNewEventEndDate(e.target.value)}
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">Hora (opcional)</label>
+              <input
+                type="time"
+                value={newEventTime}
+                onChange={(e) => setNewEventTime(e.target.value)}
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">URL de imagen / flyer (opcional)</label>
+              <input
+                type="text"
+                value={newEventFlyer}
+                onChange={(e) => setNewEventFlyer(e.target.value)}
+                placeholder="https://..."
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-slate-700">Descripción breve</label>
+            <textarea
+              rows={2}
+              value={newEventDescription}
+              onChange={(e) => setNewEventDescription(e.target.value)}
+              placeholder="Cuéntales a los visitantes qué incluye, ingreso libre o reserva..."
+              className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {editingEventId && (
+              <button
+                type="button"
+                onClick={resetEventForm}
+                className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700"
+              >
+                Cancelar edición
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleSaveEventDraft}
+              disabled={!newEventTitle.trim() || !newEventDate.trim()}
+              className="bg-[#2A4D69] hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors inline-flex items-center gap-1.5"
+            >
+              <i className={`fas ${editingEventId ? 'fa-check' : 'fa-calendar-plus'}`}></i>
+              <span>{editingEventId ? 'Actualizar evento' : 'Agregar evento'}</span>
+            </button>
+          </div>
+        </div>
+
+        {events.length === 0 ? (
+          <div className="text-center py-6 border border-dashed border-slate-200 rounded-xl text-xs text-slate-400">
+            Aún no has agregado eventos o festividades para este negocio.
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {events.map((ev) => (
+              <div
+                key={ev.id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-white"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-extrabold text-slate-900">{ev.title}</span>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-orange-50 text-[#F58220] border border-orange-200">
+                      {ev.event_type}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                        ev.is_active
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-slate-100 text-slate-500 border border-slate-200'
+                      }`}
+                    >
+                      {ev.is_active ? 'Visible' : 'Oculto'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    <i className="fas fa-calendar-day mr-1 text-[#2A4D69]"></i>
+                    {ev.start_date}
+                    {ev.end_date ? ` al ${ev.end_date}` : ''}
+                    {ev.start_time ? ` · ${ev.start_time}` : ''}
+                  </p>
+                  {ev.description && (
+                    <p className="text-xs text-slate-600 line-clamp-2">{ev.description}</p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleEventActive(ev.id)}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-slate-700"
+                  >
+                    {ev.is_active ? 'Ocultar' : 'Activar'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleEditEvent(ev)}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-[#2A4D69]"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteEvent(ev.id)}
+                    className="px-2.5 py-1.5 rounded-lg border border-red-200 hover:bg-red-50 text-[11px] font-bold text-red-600"
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
      {/* Bloque B: Mapa Ilustrado */}
           <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/50">
