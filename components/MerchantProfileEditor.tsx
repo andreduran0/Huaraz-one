@@ -207,8 +207,9 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
   const [illustratedLng, setIllustratedLng] = useState<string>(
     toCoordString(business.lng ?? localCatalogMatch?.lng)
   );
-  const illustratedPickerRef = useRef<HTMLDivElement | null>(null);
+ const illustratedPickerRef = useRef<HTMLDivElement | null>(null);
   const illustratedImgRef = useRef<HTMLImageElement | null>(null);
+  const [illustratedZoom, setIllustratedZoom] = useState<number>(1);
   const [isDraggingIllustratedPin, setIsDraggingIllustratedPin] = useState<boolean>(false);
 
   const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
@@ -1223,68 +1224,106 @@ const updateIllustratedFromPointer = (clientX: number, clientY: number) => {
             )}
           </div>
 
-      {/* Bloque B: Mapa Ilustrado */}
+     {/* Bloque B: Mapa Ilustrado */}
           <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/50">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
                 <i className="fas fa-image text-[#F58220]"></i>
                 <span>Mapa Ilustrado de Huaraz</span>
               </span>
-              <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
-                Haz clic o arrastra tu pin
-              </span>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setIllustratedZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
+                  disabled={illustratedZoom <= 1}
+                  title="Alejar mapa"
+                  className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 disabled:opacity-40 border border-slate-300 text-[11px] font-bold text-slate-800"
+                >
+                  -
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIllustratedZoom(1)}
+                  title="Restablecer zoom"
+                  className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-800"
+                >
+                  {Math.round(illustratedZoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIllustratedZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
+                  disabled={illustratedZoom >= 3}
+                  title="Acercar mapa"
+                  className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 disabled:opacity-40 border border-slate-300 text-[11px] font-bold text-slate-800"
+                >
+                  +
+                </button>
+              </div>
             </div>
 
             <div
               ref={illustratedPickerRef}
-              onMouseDown={(e) => {
-                setIsDraggingIllustratedPin(true);
-                updateIllustratedFromPointer(e.clientX, e.clientY);
-              }}
-              onMouseMove={(e) => {
-                if (isDraggingIllustratedPin) {
-                  updateIllustratedFromPointer(e.clientX, e.clientY);
-                }
-              }}
-              onMouseUp={() => setIsDraggingIllustratedPin(false)}
-              onMouseLeave={() => setIsDraggingIllustratedPin(false)}
-              onTouchStart={(e) => {
-                if (e.touches[0]) {
-                  setIsDraggingIllustratedPin(true);
-                  updateIllustratedFromPointer(e.touches[0].clientX, e.touches[0].clientY);
-                }
-              }}
-              onTouchMove={(e) => {
-                if (e.touches[0]) {
-                  updateIllustratedFromPointer(e.touches[0].clientX, e.touches[0].clientY);
-                }
-              }}
-              onTouchEnd={() => setIsDraggingIllustratedPin(false)}
-              className="relative w-full rounded-xl overflow-hidden border border-slate-300 bg-slate-900 cursor-crosshair select-none"
+              className="relative w-full max-h-80 overflow-auto rounded-xl border border-slate-300 bg-slate-900 select-none"
             >
-              <img
-                ref={illustratedImgRef}
-                src={ILLUSTRATED_MAP_URL}
-                alt="Mapa Ilustrado Huaraz"
-                draggable={false}
-                className="w-full h-auto block pointer-events-none select-none"
-              />
-              {illustratedMarkerPercent && (
-                <div
-                  style={{
-                    left: `${illustratedMarkerPercent.left}%`,
-                    top: `${illustratedMarkerPercent.top}%`,
-                    transform: 'translate(-50%, -100%)',
-                  }}
-                  className="absolute z-10 pointer-events-none flex flex-col items-center"
-                >
-                  <div className="w-7 h-7 rounded-full bg-[#F58220] border-2 border-white text-white shadow-lg flex items-center justify-center">
-                    <i className="fas fa-location-dot text-[11px]"></i>
+              <div
+                onMouseDown={(e) => {
+                  setIsDraggingIllustratedPin(true);
+                  updateIllustratedFromPointer(e.clientX, e.clientY);
+                }}
+                onMouseMove={(e) => {
+                  if (isDraggingIllustratedPin) {
+                    updateIllustratedFromPointer(e.clientX, e.clientY);
+                  }
+                }}
+                onMouseUp={() => setIsDraggingIllustratedPin(false)}
+                onMouseLeave={() => setIsDraggingIllustratedPin(false)}
+                onTouchStart={(e) => {
+                  if (e.touches[0]) {
+                    setIsDraggingIllustratedPin(true);
+                    updateIllustratedFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+                  }
+                }}
+                onTouchMove={(e) => {
+                  if (e.touches[0]) {
+                    updateIllustratedFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+                  }
+                }}
+                onTouchEnd={() => setIsDraggingIllustratedPin(false)}
+                style={{
+                  width: `${illustratedZoom * 100}%`,
+                  transformOrigin: 'top left',
+                }}
+                className="relative cursor-crosshair select-none"
+              >
+                <img
+                  ref={illustratedImgRef}
+                  src={ILLUSTRATED_MAP_URL}
+                  alt="Mapa Ilustrado Huaraz"
+                  draggable={false}
+                  className="w-full h-auto block pointer-events-none select-none"
+                />
+                {illustratedMarkerPercent && (
+                  <div
+                    style={{
+                      left: `${illustratedMarkerPercent.left}%`,
+                      top: `${illustratedMarkerPercent.top}%`,
+                      transform: 'translate(-50%, -100%)',
+                    }}
+                    className="absolute z-10 pointer-events-none flex flex-col items-center"
+                  >
+                    <div className="w-7 h-7 rounded-full bg-[#F58220] border-2 border-white text-white shadow-lg flex items-center justify-center">
+                      <i className="fas fa-location-dot text-[11px]"></i>
+                    </div>
+                    <div className="w-2 h-2 rotate-45 bg-[#F58220] border-r border-b border-white -mt-1"></div>
                   </div>
-                  <div className="w-2 h-2 rotate-45 bg-[#F58220] border-r border-b border-white -mt-1"></div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
+
+            <p className="text-[10px] text-slate-500">
+              Haz clic o arrastra tu pin sobre el plano. Usa <span className="font-bold">+</span> / <span className="font-bold">-</span> y el desplazamiento para ubicarlo con mayor precisión.
+            </p>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
