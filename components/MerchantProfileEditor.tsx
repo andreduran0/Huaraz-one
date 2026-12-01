@@ -208,6 +208,7 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
     toCoordString(business.lng ?? localCatalogMatch?.lng)
   );
   const illustratedPickerRef = useRef<HTMLDivElement | null>(null);
+  const illustratedImgRef = useRef<HTMLImageElement | null>(null);
   const [isDraggingIllustratedPin, setIsDraggingIllustratedPin] = useState<boolean>(false);
 
   const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
@@ -494,8 +495,8 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
   };
 
   // Conversión clic/arrastre en el selector visual del Mapa Ilustrado
-  const updateIllustratedFromPointer = (clientX: number, clientY: number) => {
-    const el = illustratedPickerRef.current;
+const updateIllustratedFromPointer = (clientX: number, clientY: number) => {
+    const el = illustratedImgRef.current || illustratedPickerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
@@ -1222,7 +1223,7 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
             )}
           </div>
 
-          {/* Bloque B: Mapa Ilustrado */}
+      {/* Bloque B: Mapa Ilustrado */}
           <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/50">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
@@ -1249,6 +1250,7 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
               onMouseLeave={() => setIsDraggingIllustratedPin(false)}
               onTouchStart={(e) => {
                 if (e.touches[0]) {
+                  setIsDraggingIllustratedPin(true);
                   updateIllustratedFromPointer(e.touches[0].clientX, e.touches[0].clientY);
                 }
               }}
@@ -1257,12 +1259,15 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
                   updateIllustratedFromPointer(e.touches[0].clientX, e.touches[0].clientY);
                 }
               }}
-              className="relative w-full aspect-square max-h-64 rounded-xl overflow-hidden border border-slate-300 bg-slate-900 cursor-crosshair select-none mx-auto"
+              onTouchEnd={() => setIsDraggingIllustratedPin(false)}
+              className="relative w-full rounded-xl overflow-hidden border border-slate-300 bg-slate-900 cursor-crosshair select-none"
             >
               <img
+                ref={illustratedImgRef}
                 src={ILLUSTRATED_MAP_URL}
                 alt="Mapa Ilustrado Huaraz"
-                className="w-full h-full object-cover pointer-events-none"
+                draggable={false}
+                className="w-full h-auto block pointer-events-none select-none"
               />
               {illustratedMarkerPercent && (
                 <div
@@ -1273,8 +1278,8 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
                   }}
                   className="absolute z-10 pointer-events-none flex flex-col items-center"
                 >
-                  <div className="w-8 h-8 rounded-full bg-[#F58220] border-2 border-white text-white shadow-lg flex items-center justify-center">
-                    <i className="fas fa-location-dot text-xs"></i>
+                  <div className="w-7 h-7 rounded-full bg-[#F58220] border-2 border-white text-white shadow-lg flex items-center justify-center">
+                    <i className="fas fa-location-dot text-[11px]"></i>
                   </div>
                   <div className="w-2 h-2 rotate-45 bg-[#F58220] border-r border-b border-white -mt-1"></div>
                 </div>
