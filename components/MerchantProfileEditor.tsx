@@ -26,6 +26,10 @@ export interface EditableMerchantBusiness {
   experience_title?: string | null;
   experience_description?: string | null;
   reserve_cta_label?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  google_lat?: number | null;
+  google_lng?: number | null;
 }
 
 interface MerchantProfileEditorProps {
@@ -36,6 +40,15 @@ interface MerchantProfileEditorProps {
 
 const MAX_GALLERY_PHOTOS = 80;
 const MAX_MENU_PAGES = 30;
+
+// Mismos límites geográficos que StaticMap.tsx para calibrar el Mapa Ilustrado
+const ILLUSTRATED_MAP_URL = 'https://i.imgur.com/g983bOh.jpeg';
+const MAP_BOUNDS = {
+  top: -9.4800,
+  bottom: -9.5800,
+  left: -77.5600,
+  right: -77.4800,
+};
 
 const cleanUrl = (val?: string | null): string => {
   if (!val) return '';
@@ -77,6 +90,47 @@ const isPdfUrl = (url: string): boolean => {
   return /\.pdf(\?|#|$)/i.test(url);
 };
 
+const toCoordString = (val?: number | string | null): string => {
+  if (val === null || val === undefined || val === '') return '';
+  const num = Number(val);
+  return Number.isFinite(num) && num !== 0 ? String(num) : '';
+};
+
+const parseCoordNumber = (val: string): number | null => {
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+  const num = Number(trimmed);
+  return Number.isFinite(num) ? num : null;
+};
+
+// Extrae latitud y longitud desde un enlace de Google Maps o un texto "-9.5287, -77.5308"
+const extractCoordsFromGoogleInput = (raw: string): { lat: number; lng: number } | null => {
+  const text = raw.trim();
+  if (!text) return null;
+
+  const atMatch = text.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  if (atMatch) {
+    return { lat: Number(atMatch[1]), lng: Number(atMatch[2]) };
+  }
+
+  const bangMatch = text.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (bangMatch) {
+    return { lat: Number(bangMatch[1]), lng: Number(bangMatch[2]) };
+  }
+
+  const queryMatch = text.match(/[?&](?:q|ll|destination)=(-?\d+\.\d+)(?:%2C|,)\s*(-?\d+\.\d+)/i);
+  if (queryMatch) {
+    return { lat: Number(queryMatch[1]), lng: Number(queryMatch[2]) };
+  }
+
+  const pairMatch = text.match(/(-?\d+\.\d+)\s*[,;\s]\s*(-?\d+\.\d+)/);
+  if (pairMatch) {
+    return { lat: Number(pairMatch[1]), lng: Number(pairMatch[2]) };
+  }
+
+  return null;
+};
+
 export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
   business,
   accessPin,
@@ -84,7 +138,6 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
 }) => {
   const { businesses } = useAppContext();
 
-  // Busca el negocio equivalente en el catálogo local para rescatar sus fotos base si aún no están en Supabase
   const localCatalogMatch = useMemo(() => {
     const targetName = (business.name || '').trim().toLowerCase();
     return (
@@ -94,7 +147,6 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
     );
   }, [businesses, business.id, business.name]);
 
-  // Fusiona las fotos guardadas en Supabase con las fotos base del catálogo local (sin duplicados)
   const initialGallery = useMemo(() => {
     const basePhotos = Array.isArray(localCatalogMatch?.photos)
       ? localCatalogMatch.photos.map(cleanUrl).filter(Boolean)
@@ -138,6 +190,26 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
   const [website, setWebsite] = useState(business.website || '');
   const [openingHours, setOpeningHours] = useState(business.opening_hours || '');
 
+  // Coordenadas Google Maps (google_lat / google_lng)
+  const [googleLat, setGoogleLat] = useState<string>(
+    toCoordString(business.google_lat ?? (localCatalogMatch as any)?.googleLat ?? business.lat ?? localCatalogMatch?.lat)
+  );
+  const [googleLng, setGoogleLng] = useState<string>(
+    toCoordString(business.google_lng ?? (localCatalogMatch as any)?.googleLng ?? business.lng ?? localCatalogMatch?.lng)
+  );
+  const [googlePasteInput, setGooglePasteInput] = useState<string>('');
+  const [locatingGps, setLocatingGps] = useState<boolean>(false);
+
+  // Coordenadas Mapa Ilustrado (lat / lng calibradas)
+  const [illustratedLat, setIllustratedLat] = useState<string>(
+    toCoordString(business.lat ?? localCatalogMatch?.lat)
+  );
+  const [illustratedLng, setIllustratedLng] = useState<string>(
+    toCoordString(business.lng ?? localCatalogMatch?.lng)
+  );
+  const illustratedPickerRef = useRef<HTMLDivElement | null>(null);
+  const [isDraggingIllustratedPin, setIsDraggingIllustratedPin] = useState<boolean>(false);
+
   const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
   const [coverUrl, setCoverUrl] = useState(
     business.imagen_url || cleanUrl(localCatalogMatch?.photos?.[0]) || ''
@@ -148,7 +220,6 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
 
   const lastBusinessIdRef = useRef<string>(business.id);
 
-  // Sincroniza al cambiar de negocio o si llegan páginas/fotos iniciales cuando el arreglo local aún está vacío
   useEffect(() => {
     const changedBusiness = lastBusinessIdRef.current !== business.id;
     if (changedBusiness) {
@@ -156,6 +227,14 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
       setMenuPages(initialMenuPages);
       setGalleryUrls(initialGallery);
       setCatalogType(business.catalog_type || 'carta');
+      setGoogleLat(
+        toCoordString(business.google_lat ?? (localCatalogMatch as any)?.googleLat ?? business.lat ?? localCatalogMatch?.lat)
+      );
+      setGoogleLng(
+        toCoordString(business.google_lng ?? (localCatalogMatch as any)?.googleLng ?? business.lng ?? localCatalogMatch?.lng)
+      );
+      setIllustratedLat(toCoordString(business.lat ?? localCatalogMatch?.lat));
+      setIllustratedLng(toCoordString(business.lng ?? localCatalogMatch?.lng));
       return;
     }
 
@@ -165,7 +244,19 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
     if (galleryUrls.length === 0 && initialGallery.length > 0) {
       setGalleryUrls(initialGallery);
     }
-  }, [business.id, business.catalog_type, initialMenuPages, initialGallery, menuPages.length, galleryUrls.length]);
+  }, [
+    business.id,
+    business.catalog_type,
+    business.lat,
+    business.lng,
+    business.google_lat,
+    business.google_lng,
+    localCatalogMatch,
+    initialMenuPages,
+    initialGallery,
+    menuPages.length,
+    galleryUrls.length,
+  ]);
 
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -343,14 +434,115 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
     e.target.value = '';
   };
 
+  const handleUseAsCover = (url: string) => {
+    setCoverUrl(url);
+    setBanner({
+      type: 'success',
+      text: 'Foto marcada como portada en el borrador. Presiona "Guardar cambios del perfil" para confirmar.',
+    });
+  };
+
   const handleRemoveGalleryPhoto = (indexToRemove: number) => {
     setGalleryUrls((prev) => prev.filter((_, idx) => idx !== indexToRemove));
   };
+
+  // Handlers para coordenadas de Google Maps
+  const handleApplyGooglePaste = () => {
+    const parsed = extractCoordsFromGoogleInput(googlePasteInput);
+    if (!parsed) {
+      setBanner({
+        type: 'error',
+        text: 'No se reconocieron coordenadas en el texto pegado. Pega un enlace de Google Maps o un par como -9.5287, -77.5308.',
+      });
+      return;
+    }
+    setGoogleLat(String(parsed.lat));
+    setGoogleLng(String(parsed.lng));
+    setGooglePasteInput('');
+    setBanner({
+      type: 'success',
+      text: 'Coordenadas de Google Maps extraídas. Presiona "Guardar cambios del perfil" para publicar.',
+    });
+  };
+
+  const handleUseCurrentGps = () => {
+    if (!navigator.geolocation) {
+      setBanner({ type: 'error', text: 'Tu navegador no soporta geolocalización GPS.' });
+      return;
+    }
+    setLocatingGps(true);
+    setBanner(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocatingGps(false);
+        setGoogleLat(pos.coords.latitude.toFixed(7));
+        setGoogleLng(pos.coords.longitude.toFixed(7));
+        setBanner({
+          type: 'success',
+          text: 'Ubicación GPS capturada para Google Maps. Ajusta el pin en el Mapa Ilustrado y guarda los cambios.',
+        });
+      },
+      () => {
+        setLocatingGps(false);
+        setBanner({
+          type: 'error',
+          text: 'No se pudo obtener tu ubicación GPS. Verifica los permisos de ubicación o pega las coordenadas manualmente.',
+        });
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  // Conversión clic/arrastre en el selector visual del Mapa Ilustrado
+  const updateIllustratedFromPointer = (clientX: number, clientY: number) => {
+    const el = illustratedPickerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+
+    const ratioX = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
+    const ratioY = Math.min(Math.max((clientY - rect.top) / rect.height, 0), 1);
+
+    const lng = ratioX * (MAP_BOUNDS.right - MAP_BOUNDS.left) + MAP_BOUNDS.left;
+    const lat = ratioY * (MAP_BOUNDS.bottom - MAP_BOUNDS.top) + MAP_BOUNDS.top;
+
+    setIllustratedLat(lat.toFixed(6));
+    setIllustratedLng(lng.toFixed(6));
+  };
+
+  const illustratedMarkerPercent = useMemo(() => {
+    const latNum = parseCoordNumber(illustratedLat);
+    const lngNum = parseCoordNumber(illustratedLng);
+    if (latNum === null || lngNum === null) return null;
+
+    const xPct = ((lngNum - MAP_BOUNDS.left) / (MAP_BOUNDS.right - MAP_BOUNDS.left)) * 100;
+    const yPct = ((latNum - MAP_BOUNDS.top) / (MAP_BOUNDS.bottom - MAP_BOUNDS.top)) * 100;
+
+    return {
+      left: Math.min(Math.max(xPct, 0), 100),
+      top: Math.min(Math.max(yPct, 0), 100),
+    };
+  }, [illustratedLat, illustratedLng]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     const supabase = getSupabase();
     if (!supabase) return;
+
+    const parsedGoogleLat = parseCoordNumber(googleLat);
+    const parsedGoogleLng = parseCoordNumber(googleLng);
+    const parsedIllusLat = parseCoordNumber(illustratedLat);
+    const parsedIllusLng = parseCoordNumber(illustratedLng);
+
+    if ((googleLat.trim() && parsedGoogleLat === null) || (googleLng.trim() && parsedGoogleLng === null)) {
+      setBanner({ type: 'error', text: 'Las coordenadas de Google Maps deben ser números válidos (ej. -9.5287).' });
+      return;
+    }
+
+    if ((illustratedLat.trim() && parsedIllusLat === null) || (illustratedLng.trim() && parsedIllusLng === null)) {
+      setBanner({ type: 'error', text: 'Las coordenadas del Mapa Ilustrado deben ser números válidos.' });
+      return;
+    }
 
     setSaving(true);
     setBanner(null);
@@ -380,8 +572,12 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
         p_experience_description: experienceDescription.trim() || null,
         p_reserve_cta_label: reserveCtaLabel.trim() || null,
         p_gallery_urls: sanitizedGallery,
-       p_menu_url: serializedMenu,
-       p_catalog_type: catalogType || 'carta',
+        p_menu_url: serializedMenu,
+        p_catalog_type: catalogType || 'carta',
+        p_lat: parsedIllusLat,
+        p_lng: parsedIllusLng,
+        p_google_lat: parsedGoogleLat,
+        p_google_lng: parsedGoogleLng,
       });
 
       if (error) {
@@ -404,10 +600,14 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
           ...updatedRow,
           gallery_urls: savedDbGallery,
           menu_url: serializeMenuItems(savedMenuPages),
+          lat: updatedRow.lat ?? parsedIllusLat,
+          lng: updatedRow.lng ?? parsedIllusLng,
+          google_lat: updatedRow.google_lat ?? parsedGoogleLat,
+          google_lng: updatedRow.google_lng ?? parsedGoogleLng,
         });
         setBanner({
           type: 'success',
-          text: `¡Perfil actualizado! Se guardaron ${savedDbGallery.length} foto(s) en galería y ${savedMenuPages.length} archivo(s)/página(s) en carta/catálogo.`,
+          text: `¡Perfil y ubicación actualizados! Se guardaron ${savedDbGallery.length} foto(s) en galería, ${savedMenuPages.length} página(s) en carta/catálogo y tus pines en ambos mapas.`,
         });
       }
     } catch {
@@ -459,7 +659,7 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
           </p>
         </div>
 
-       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Logo */}
           <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/50">
             <div className="flex items-center justify-between">
@@ -567,7 +767,7 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
           </div>
         </div>
 
-       {/* Carta / Catálogo (múltiples páginas en imagen o un PDF) */}
+        {/* Carta / Catálogo */}
         <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/50">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -668,7 +868,7 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
           )}
         </div>
 
-       {/* Galería de fotos */}
+        {/* Galería de fotos */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-800">
@@ -866,6 +1066,7 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
           />
         </div>
       </div>
+
       {/* TARJETA 4: EXPERIENCIA Y TARJETA DE RESERVA INMEDIATA */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
         <div>
@@ -932,7 +1133,181 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
           />
         </div>
       </div>
-<div className="flex justify-end">
+
+      {/* TARJETA 5: PINES EN EL MAPA (GOOGLE MAPS + MAPA ILUSTRADO) */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div>
+          <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+            5. Pines de Ubicación en el Mapa
+          </h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Configura tu pin tanto en el mapa GPS de Google como en nuestro Mapa Ilustrado de Huaraz.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Bloque A: Google Maps */}
+          <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/50">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                <i className="fas fa-map-location-dot text-[#2A4D69]"></i>
+                <span>Mapa Google (GPS Real)</span>
+              </span>
+              <button
+                type="button"
+                onClick={handleUseCurrentGps}
+                disabled={locatingGps}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg transition-colors inline-flex items-center gap-1.5"
+              >
+                <i className={`fas ${locatingGps ? 'fa-spinner fa-spin' : 'fa-location-crosshairs'}`}></i>
+                <span>{locatingGps ? 'Detectando...' : 'Usar mi GPS actual'}</span>
+              </button>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-600">
+                Pegar enlace de Google Maps o coordenadas
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={googlePasteInput}
+                  onChange={(e) => setGooglePasteInput(e.target.value)}
+                  placeholder="Ej. https://maps.google.com/... o -9.5287, -77.5308"
+                  className="flex-1 bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleApplyGooglePaste}
+                  className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors shrink-0"
+                >
+                  Extraer
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-700">Latitud Google</label>
+                <input
+                  type="text"
+                  value={googleLat}
+                  onChange={(e) => setGoogleLat(e.target.value)}
+                  placeholder="-9.528732"
+                  className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-700">Longitud Google</label>
+                <input
+                  type="text"
+                  value={googleLng}
+                  onChange={(e) => setGoogleLng(e.target.value)}
+                  placeholder="-77.530802"
+                  className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 outline-none"
+                />
+              </div>
+            </div>
+
+            {parseCoordNumber(googleLat) !== null && parseCoordNumber(googleLng) !== null && (
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${parseCoordNumber(googleLat)},${parseCoordNumber(googleLng)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] font-bold text-[#2A4D69] hover:underline inline-flex items-center gap-1.5"
+              >
+                <i className="fas fa-arrow-up-right-from-square"></i>
+                <span>Verificar este pin en Google Maps</span>
+              </a>
+            )}
+          </div>
+
+          {/* Bloque B: Mapa Ilustrado */}
+          <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/50">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                <i className="fas fa-image text-[#F58220]"></i>
+                <span>Mapa Ilustrado de Huaraz</span>
+              </span>
+              <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
+                Haz clic o arrastra tu pin
+              </span>
+            </div>
+
+            <div
+              ref={illustratedPickerRef}
+              onMouseDown={(e) => {
+                setIsDraggingIllustratedPin(true);
+                updateIllustratedFromPointer(e.clientX, e.clientY);
+              }}
+              onMouseMove={(e) => {
+                if (isDraggingIllustratedPin) {
+                  updateIllustratedFromPointer(e.clientX, e.clientY);
+                }
+              }}
+              onMouseUp={() => setIsDraggingIllustratedPin(false)}
+              onMouseLeave={() => setIsDraggingIllustratedPin(false)}
+              onTouchStart={(e) => {
+                if (e.touches[0]) {
+                  updateIllustratedFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+                }
+              }}
+              onTouchMove={(e) => {
+                if (e.touches[0]) {
+                  updateIllustratedFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+                }
+              }}
+              className="relative w-full aspect-square max-h-64 rounded-xl overflow-hidden border border-slate-300 bg-slate-900 cursor-crosshair select-none mx-auto"
+            >
+              <img
+                src={ILLUSTRATED_MAP_URL}
+                alt="Mapa Ilustrado Huaraz"
+                className="w-full h-full object-cover pointer-events-none"
+              />
+              {illustratedMarkerPercent && (
+                <div
+                  style={{
+                    left: `${illustratedMarkerPercent.left}%`,
+                    top: `${illustratedMarkerPercent.top}%`,
+                    transform: 'translate(-50%, -100%)',
+                  }}
+                  className="absolute z-10 pointer-events-none flex flex-col items-center"
+                >
+                  <div className="w-8 h-8 rounded-full bg-[#F58220] border-2 border-white text-white shadow-lg flex items-center justify-center">
+                    <i className="fas fa-location-dot text-xs"></i>
+                  </div>
+                  <div className="w-2 h-2 rotate-45 bg-[#F58220] border-r border-b border-white -mt-1"></div>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-700">Latitud Ilustrado</label>
+                <input
+                  type="text"
+                  value={illustratedLat}
+                  onChange={(e) => setIllustratedLat(e.target.value)}
+                  placeholder="-9.547000"
+                  className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-700">Longitud Ilustrado</label>
+                <input
+                  type="text"
+                  value={illustratedLng}
+                  onChange={(e) => setIllustratedLng(e.target.value)}
+                  placeholder="-77.500800"
+                  className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 outline-none"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-end">
         <button
           type="submit"
           disabled={saving || uploadingField !== null}
