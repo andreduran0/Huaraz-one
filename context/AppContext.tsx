@@ -124,6 +124,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             ? extraGallery
             : (Array.isArray(biz.photos) ? biz.photos : []);
 
+        const parseCoord = (val: unknown): number | undefined => {
+            if (val === null || val === undefined || val === '') return undefined;
+            const n = Number(val);
+            return Number.isFinite(n) && n !== 0 ? n : undefined;
+          };
+
+          const resolvedLat = parseCoord(match.lat) ?? biz.lat;
+          const resolvedLng = parseCoord(match.lng) ?? biz.lng;
+          const resolvedGoogleLat =
+            parseCoord(match.google_lat) ??
+            parseCoord(match.googleLat) ??
+            biz.googleLat ??
+            resolvedLat;
+          const resolvedGoogleLng =
+            parseCoord(match.google_lng) ??
+            parseCoord(match.googleLng) ??
+            biz.googleLng ??
+            resolvedLng;
+
           return {
             ...biz,
             // Mantiene biz.id, biz.category y su posición exacta en el listado
@@ -137,6 +156,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             whatsapp: match.whatsapp_number || match.whatsapp || biz.whatsapp,
             phone: match.phone || biz.phone,
             address: match.location || biz.address,
+            lat: resolvedLat,
+            lng: resolvedLng,
+            googleLat: resolvedGoogleLat,
+            googleLng: resolvedGoogleLng,
             photos: Array.from(new Set(resolvedPhotos)),
           };
         })
