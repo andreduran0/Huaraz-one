@@ -151,43 +151,47 @@ const CalendarPage: React.FC = () => {
         </div>
       </section>
 
-      <div className="container mx-auto px-6 -mt-24 max-w-4xl relative z-20">
+      <div className="container mx-auto px-4 sm:px-6 -mt-24 max-w-4xl relative z-20">
         {/* 2. CALENDAR CARD */}
-        <div className="bg-white rounded-[3.5rem] shadow-[0_30px_100px_rgba(0,0,0,0.08)] overflow-hidden border border-slate-100">
-          <div className="p-10 flex items-center justify-between border-b border-slate-50 bg-[#39FF14]/5">
-            <div>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-1">
+        <div className="bg-white rounded-[2.5rem] sm:rounded-[3.5rem] shadow-[0_30px_100px_rgba(0,0,0,0.08)] overflow-hidden border border-slate-100">
+          <div className="p-5 sm:p-10 flex items-center justify-between gap-3 border-b border-slate-50 bg-[#39FF14]/5">
+            <div className="min-w-0">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] sm:tracking-[0.4em] mb-1">
                 {t('Filtro de Tiempo', 'Time Filter')}
               </p>
-              <h2 className="text-4xl font-black text-black uppercase italic tracking-tighter">
+              <h2 className="text-2xl sm:text-4xl font-black text-black uppercase italic tracking-tighter truncate">
                 {months[currentDate.getMonth()]} <span className="text-[#39FF14]">{currentDate.getFullYear()}</span>
               </h2>
             </div>
-            <div className="flex gap-4">
+            <div className="flex gap-2 sm:gap-4 shrink-0">
               <button
+                type="button"
                 onClick={handlePrevMonth}
-                className="w-14 h-14 rounded-2xl bg-white border border-slate-200 text-black hover:bg-[#39FF14] hover:border-[#39FF14] transition-all flex items-center justify-center shadow-sm active:scale-90"
+                aria-label={t('Mes anterior', 'Previous month')}
+                className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white border border-slate-200 text-black hover:bg-[#39FF14] hover:border-[#39FF14] transition-all flex items-center justify-center shadow-sm active:scale-90 shrink-0"
               >
                 <i className="fas fa-chevron-left"></i>
               </button>
               <button
+                type="button"
                 onClick={handleNextMonth}
-                className="w-14 h-14 rounded-2xl bg-white border border-slate-200 text-black hover:bg-[#39FF14] hover:border-[#39FF14] transition-all flex items-center justify-center shadow-sm active:scale-90"
+                aria-label={t('Mes siguiente', 'Next month')}
+                className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white border border-slate-200 text-black hover:bg-[#39FF14] hover:border-[#39FF14] transition-all flex items-center justify-center shadow-sm active:scale-90 shrink-0"
               >
                 <i className="fas fa-chevron-right"></i>
               </button>
             </div>
           </div>
 
-          <div className="p-10">
-            <div className="grid grid-cols-7 mb-8 text-center">
+          <div className="p-4 sm:p-10">
+            <div className="grid grid-cols-7 mb-4 sm:mb-8 text-center">
               {daysOfWeek.map((d) => (
-                <div key={d} className="text-[11px] font-black text-slate-300 uppercase tracking-widest">
+                <div key={d} className="text-[10px] sm:text-[11px] font-black text-slate-300 uppercase tracking-wider sm:tracking-widest">
                   {d}
                 </div>
               ))}
             </div>
-            <div className="grid grid-cols-7 gap-4">
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-4">
               {blanks.map((b) => (
                 <div key={`b-${b}`} className="aspect-square"></div>
               ))}
@@ -200,17 +204,18 @@ const CalendarPage: React.FC = () => {
 
                 return (
                   <button
+                    type="button"
                     key={day}
                     onClick={() => setSelectedDate(dateKey)}
-                    className={`aspect-square rounded-2xl flex flex-col items-center justify-center font-black text-lg relative transition-all group ${
+                    className={`aspect-square rounded-xl sm:rounded-2xl flex flex-col items-center justify-center font-black text-sm sm:text-lg relative transition-all group ${
                       isSelected
-                        ? 'bg-[#39FF14] text-black shadow-[0_15px_35px_rgba(57,255,20,0.4)] scale-110 z-10'
+                        ? 'bg-[#39FF14] text-black shadow-[0_15px_35px_rgba(57,255,20,0.4)] scale-105 sm:scale-110 z-10'
                         : 'bg-slate-50 text-slate-400 hover:bg-[#39FF14]/10 hover:text-black border border-slate-100'
                     }`}
                   >
                     {day}
                     {hasEvent && !isSelected && (
-                      <span className="absolute bottom-4 w-2 h-2 rounded-full bg-[#39FF14] shadow-[0_0_10px_rgba(57,255,20,1)] animate-pulse"></span>
+                      <span className="absolute bottom-2 sm:bottom-4 w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#39FF14] shadow-[0_0_10px_rgba(57,255,20,1)] animate-pulse"></span>
                     )}
                   </button>
                 );
@@ -221,8 +226,8 @@ const CalendarPage: React.FC = () => {
 
         {/* 3. EVENT LIST SECTION */}
         <div className="mt-24 space-y-10">
-          <div className="flex items-center justify-between px-4">
-            <h3 className="text-4xl font-black text-black uppercase tracking-tighter italic">
+          <div className="flex items-center justify-between gap-4 px-2 sm:px-4">
+            <h3 className="text-2xl sm:text-4xl font-black text-black uppercase tracking-tighter italic">
               {selectedDate ? (
                 <>
                   {t('Foco en', 'Focus on')} <span className="text-[#39FF14]">{t('el Día', 'the Day')}</span>
@@ -235,8 +240,9 @@ const CalendarPage: React.FC = () => {
             </h3>
             {selectedDate && (
               <button
+                type="button"
                 onClick={() => setSelectedDate(null)}
-                className="bg-black text-white px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-[#39FF14] hover:text-black transition-all"
+                className="bg-black text-white px-5 sm:px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-[#39FF14] hover:text-black transition-all shrink-0"
               >
                 {t('Reiniciar', 'Reset')} <i className="fas fa-redo-alt ml-2"></i>
               </button>
@@ -254,12 +260,12 @@ const CalendarPage: React.FC = () => {
               return (
                 <div
                   key={event.id || `${event.date}-${idx}`}
-                  className="group bg-white p-10 rounded-[3rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-slate-100 flex flex-col md:flex-row gap-10 items-start hover:border-[#39FF14] transition-all duration-500 relative overflow-hidden"
+                  className="group bg-white p-6 sm:p-10 rounded-[2.5rem] sm:rounded-[3rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-slate-100 flex flex-col md:flex-row gap-6 sm:gap-10 items-start hover:border-[#39FF14] transition-all duration-500 relative overflow-hidden"
                 >
                   <div className="absolute top-0 left-0 w-2 h-full bg-[#39FF14]"></div>
 
-                  <div className="flex-shrink-0 w-28 h-28 bg-slate-50 rounded-[2rem] flex flex-col items-center justify-center border border-slate-100 shadow-inner group-hover:bg-[#39FF14] transition-all duration-500">
-                    <span className="text-5xl font-black text-black italic leading-none">
+                  <div className="flex-shrink-0 w-24 h-24 sm:w-28 sm:h-28 bg-slate-50 rounded-[1.75rem] sm:rounded-[2rem] flex flex-col items-center justify-center border border-slate-100 shadow-inner group-hover:bg-[#39FF14] transition-all duration-500">
+                    <span className="text-4xl sm:text-5xl font-black text-black italic leading-none">
                       {dayText}
                     </span>
                     <span className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] mt-2 group-hover:text-black">
@@ -284,12 +290,12 @@ const CalendarPage: React.FC = () => {
                       )}
                     </div>
 
-                    <h4 className="text-3xl font-black text-black uppercase italic tracking-tighter leading-tight">
+                    <h4 className="text-2xl sm:text-3xl font-black text-black uppercase italic tracking-tighter leading-tight">
                       {event.title}
                     </h4>
 
                     {event.description && (
-                      <p className="text-slate-500 text-base leading-relaxed font-medium">
+                      <p className="text-slate-500 text-sm sm:text-base leading-relaxed font-medium">
                         {event.description}
                       </p>
                     )}
@@ -310,7 +316,7 @@ const CalendarPage: React.FC = () => {
 
                     {event.location && (
                       <div className="flex items-center gap-4 pt-2">
-                        <div className="w-10 h-10 rounded-2xl bg-[#39FF14]/10 flex items-center justify-center text-[#39FF14] text-sm">
+                        <div className="w-10 h-10 rounded-2xl bg-[#39FF14]/10 flex items-center justify-center text-[#39FF14] text-sm shrink-0">
                           <i className="fas fa-location-dot"></i>
                         </div>
                         <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">
@@ -320,7 +326,11 @@ const CalendarPage: React.FC = () => {
                     )}
                   </div>
 
-                  <button className="md:self-center w-16 h-16 rounded-[1.8rem] bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-black hover:bg-[#39FF14] transition-all active:scale-90">
+                  <button
+                    type="button"
+                    aria-label={t('Compartir evento', 'Share event')}
+                    className="md:self-center w-14 h-14 sm:w-16 sm:h-16 rounded-[1.5rem] sm:rounded-[1.8rem] bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-black hover:bg-[#39FF14] transition-all active:scale-90 shrink-0"
+                  >
                     <i className="fas fa-share-alt text-lg"></i>
                   </button>
                 </div>
@@ -341,9 +351,9 @@ const CalendarPage: React.FC = () => {
         </div>
 
         {/* 4. PROMO BOX */}
-        <div className="mt-24 bg-[#39FF14] rounded-[4rem] p-16 text-center relative overflow-hidden shadow-[0_30px_60px_rgba(57,255,20,0.3)]">
+        <div className="mt-24 bg-[#39FF14] rounded-[3rem] sm:rounded-[4rem] p-10 sm:p-16 text-center relative overflow-hidden shadow-[0_30px_60px_rgba(57,255,20,0.3)]">
           <div className="absolute top-0 right-0 w-80 h-80 bg-white/20 blur-[100px] pointer-events-none"></div>
-          <h3 className="text-4xl font-black text-black uppercase italic tracking-tighter mb-5">
+          <h3 className="text-3xl sm:text-4xl font-black text-black uppercase italic tracking-tighter mb-5">
             {language === 'es' ? (
               <>
                 ¡Vive la fiesta <br /> en primera fila!
@@ -354,13 +364,16 @@ const CalendarPage: React.FC = () => {
               </>
             )}
           </h3>
-          <p className="text-black/60 text-lg font-bold mb-12 max-w-md mx-auto leading-relaxed">
+          <p className="text-black/60 text-base sm:text-lg font-bold mb-12 max-w-md mx-auto leading-relaxed">
             {t(
               'Suscríbete para recibir alertas de las próximas fiestas patronales en tu email.',
               'Subscribe to receive alerts for upcoming local festivals in your email.'
             )}
           </p>
-          <button className="bg-black text-white px-16 py-7 rounded-[2rem] font-black uppercase text-xs tracking-[0.3em] shadow-2xl hover:scale-105 active:scale-95 transition-all">
+          <button
+            type="button"
+            className="bg-black text-white px-10 sm:px-16 py-6 sm:py-7 rounded-[2rem] font-black uppercase text-xs tracking-[0.3em] shadow-2xl hover:scale-105 active:scale-95 transition-all"
+          >
             {t('Unirse a la Red', 'Join the Network')} <i className="fas fa-bolt ml-3 text-[#39FF14]"></i>
           </button>
         </div>
