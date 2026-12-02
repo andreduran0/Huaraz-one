@@ -311,7 +311,39 @@ const [editingEventId, setEditingEventId] = useState<string | null>(null);
     menuPages.length,
     galleryUrls.length,
   ]);
+useEffect(() => {
+    let cancelled = false;
+    const supabase = getSupabase();
+    if (!supabase || !business.id) return;
 
+    (async () => {
+      const { data, error } = await supabase
+        .from('business_events')
+        .select('*')
+        .eq('business_id', business.id)
+        .order('start_date', { ascending: true });
+
+      if (!cancelled && !error && Array.isArray(data)) {
+        setEvents(
+          data.map((row: any) => ({
+            id: String(row.id),
+            title: row.title || '',
+            event_type: row.event_type || 'festividad',
+            start_date: row.start_date || '',
+            end_date: row.end_date || undefined,
+            start_time: row.start_time || undefined,
+            description: row.description || undefined,
+            flyer_url: row.flyer_url || undefined,
+            is_active: row.is_active ?? true,
+          }))
+        );
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [business.id]);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
