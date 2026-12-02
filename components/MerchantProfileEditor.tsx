@@ -9,6 +9,7 @@ export interface EditableMerchantBusiness {
   start_date: string;
   end_date?: string;
   start_time?: string;
+  description?: string;
   flyer_url?: string;
   is_active: boolean;
   name: string;
@@ -37,7 +38,6 @@ export interface EditableMerchantBusiness {
   lng?: number | null;
   google_lat?: number | null;
   google_lng?: number | null;
-  events?: MerchantEventItem[] | null;
 }
 
 interface MerchantProfileEditorProps {
@@ -231,7 +231,7 @@ const [newEventDescription, setNewEventDescription] = useState('');
 const [newEventFlyer, setNewEventFlyer] = useState('');
 const [editingEventId, setEditingEventId] = useState<string | null>(null);
 
-const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
+  const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
   const [coverUrl, setCoverUrl] = useState(
     business.imagen_url || cleanUrl(localCatalogMatch?.photos?.[0]) || ''
   );
@@ -249,87 +249,6 @@ const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
       setGalleryUrls(initialGallery);
       setCatalogType(business.catalog_type || 'carta');
       setGoogleLat(
-        toCoordString(
-          business.google_lat ??
-            (localCatalogMatch as any)?.googleLat ??
-            business.lat ??
-            localCatalogMatch?.lat
-        )
-      );
-      setGoogleLng(
-        toCoordString(
-          business.google_lng ??
-            (localCatalogMatch as any)?.googleLng ??
-            business.lng ??
-            localCatalogMatch?.lng
-        )
-      );
-      setIllustratedLat(toCoordString(business.lat ?? localCatalogMatch?.lat));
-      setIllustratedLng(toCoordString(business.lng ?? localCatalogMatch?.lng));
-      return;
-    }
-
-    if (menuPages.length === 0 && initialMenuPages.length > 0) {
-      setMenuPages(initialMenuPages);
-    }
-    if (galleryUrls.length === 0 && initialGallery.length > 0) {
-      setGalleryUrls(initialGallery);
-    }
-  }, [
-    business.id,
-    business.catalog_type,
-    business.lat,
-    business.lng,
-    business.google_lat,
-    business.google_lng,
-    localCatalogMatch,
-    initialMenuPages,
-    initialGallery,
-    menuPages.length,
-    galleryUrls.length,
-  ]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const supabase = getSupabase();
-    if (!supabase || !business.id) return;
-
-    (async () => {
-      const { data, error } = await supabase
-        .from('business_events')
-        .select('*')
-        .eq('business_id', business.id)
-        .order('start_date', { ascending: true });
-
-      if (!cancelled && !error && Array.isArray(data)) {
-        setEvents(
-          data.map((row: any) => ({
-            id: String(row.id),
-            title: row.title || '',
-            event_type: row.event_type || 'festividad',
-            start_date: row.start_date || '',
-            end_date: row.end_date || undefined,
-            start_time: row.start_time || undefined,
-            description: row.description || undefined,
-            flyer_url: row.flyer_url || undefined,
-            is_active: row.is_active ?? true,
-          }))
-        );
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [business.id]);
-    
-    const changedBusiness = lastBusinessIdRef.current !== business.id;
-    if (changedBusiness) {
-      lastBusinessIdRef.current = business.id;
-      setMenuPages(initialMenuPages);
-      setGalleryUrls(initialGallery);
-      setCatalogType(business.catalog_type || 'carta');
-      setGoogleLat(
         toCoordString(business.google_lat ?? (localCatalogMatch as any)?.googleLat ?? business.lat ?? localCatalogMatch?.lat)
       );
       setGoogleLng(
@@ -359,30 +278,7 @@ const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
     menuPages.length,
     galleryUrls.length,
   ]);
-useEffect(() => {
-    const changedBusiness = lastBusinessIdRef.current !== business.id;
-    if (changedBusiness) {
-      lastBusinessIdRef.current = business.id;
-      setMenuPages(initialMenuPages);
-      setGalleryUrls(initialGallery);
-      setCatalogType(business.catalog_type || 'carta');
-      setGoogleLat(
-        toCoordString(business.google_lat ?? (localCatalogMatch as any)?.googleLat ?? business.lat ?? localCatalogMatch?.lat)
-      );
-      setGoogleLng(
-        toCoordString(business.google_lng ?? (localCatalogMatch as any)?.googleLng ?? business.lng ?? localCatalogMatch?.lng)
-      );
-      setIllustratedLat(toCoordString(business.lat ?? localCatalogMatch?.lat));
-      setIllustratedLng(toCoordString(business.lng ?? localCatalogMatch?.lng));
-      return;
-    }
 
-    if (menuPages.length === 0 && initialMenuPages.length > 0) {
-      setMenuPages(initialMenuPages);
-    }
-    if (galleryUrls.length === 0 && initialGallery.length > 0) {
-      setGalleryUrls(initialGallery);
-    }
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -792,50 +688,6 @@ const handleDeleteEvent = (id: string) => {
           ? updatedRow.gallery_urls.map(cleanUrl).filter(Boolean)
           : sanitizedGallery;
         const savedMenuPages = parseMenuItems(updatedRow.menu_url ?? serializedMenu);
-// Sincronizar eventos del negocio en business_events
-const normalizedEvents = events.map((ev) => ({
-  id: ev.id,
-  business_id: business.id,
-  title: ev.title.trim(),
-  event_type: ev.event_type,
-  start_date: ev.start_date,
-  end_date: ev.end_date || null,
-  start_time: ev.start_time || null,
-  description: ev.description?.trim() || null,
-  flyer_url: ev.flyer_url?.trim() || null,
-  is_active: ev.is_active,
-  updated_at: new Date().toISOString(),
-}));
-
-const { data: existingRows, error: fetchEventsError } = await supabase
-  .from('business_events')
-  .select('id')
-  .eq('business_id', business.id);
-
-if (fetchEventsError) {
-  throw fetchEventsError;
-}
-
-const keepIds = new Set(normalizedEvents.map((ev) => ev.id));
-const idsToDelete = (existingRows || [])
-  .map((r: any) => String(r.id))
-  .filter((id: string) => !keepIds.has(id));
-
-if (idsToDelete.length > 0) {
-  const { error: deleteError } = await supabase
-    .from('business_events')
-    .delete()
-    .eq('business_id', business.id)
-    .in('id', idsToDelete);
-  if (deleteError) throw deleteError;
-}
-
-if (normalizedEvents.length > 0) {
-  const { error: upsertError } = await supabase
-    .from('business_events')
-    .upsert(normalizedEvents, { onConflict: 'id' });
-  if (upsertError) throw upsertError;
-}
 
         setGalleryUrls(savedDbGallery);
         setMenuPages(savedMenuPages);
