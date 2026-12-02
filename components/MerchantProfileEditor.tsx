@@ -231,7 +231,7 @@ const [newEventDescription, setNewEventDescription] = useState('');
 const [newEventFlyer, setNewEventFlyer] = useState('');
 const [editingEventId, setEditingEventId] = useState<string | null>(null);
 
-  const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
+const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
   const [coverUrl, setCoverUrl] = useState(
     business.imagen_url || cleanUrl(localCatalogMatch?.photos?.[0]) || ''
   );
@@ -241,7 +241,55 @@ const [editingEventId, setEditingEventId] = useState<string | null>(null);
 
   const lastBusinessIdRef = useRef<string>(business.id);
 
-useEffect(() => {
+  useEffect(() => {
+    const changedBusiness = lastBusinessIdRef.current !== business.id;
+    if (changedBusiness) {
+      lastBusinessIdRef.current = business.id;
+      setMenuPages(initialMenuPages);
+      setGalleryUrls(initialGallery);
+      setCatalogType(business.catalog_type || 'carta');
+      setGoogleLat(
+        toCoordString(
+          business.google_lat ??
+            (localCatalogMatch as any)?.googleLat ??
+            business.lat ??
+            localCatalogMatch?.lat
+        )
+      );
+      setGoogleLng(
+        toCoordString(
+          business.google_lng ??
+            (localCatalogMatch as any)?.googleLng ??
+            business.lng ??
+            localCatalogMatch?.lng
+        )
+      );
+      setIllustratedLat(toCoordString(business.lat ?? localCatalogMatch?.lat));
+      setIllustratedLng(toCoordString(business.lng ?? localCatalogMatch?.lng));
+      return;
+    }
+
+    if (menuPages.length === 0 && initialMenuPages.length > 0) {
+      setMenuPages(initialMenuPages);
+    }
+    if (galleryUrls.length === 0 && initialGallery.length > 0) {
+      setGalleryUrls(initialGallery);
+    }
+  }, [
+    business.id,
+    business.catalog_type,
+    business.lat,
+    business.lng,
+    business.google_lat,
+    business.google_lng,
+    localCatalogMatch,
+    initialMenuPages,
+    initialGallery,
+    menuPages.length,
+    galleryUrls.length,
+  ]);
+
+  useEffect(() => {
     let cancelled = false;
     const supabase = getSupabase();
     if (!supabase || !business.id) return;
