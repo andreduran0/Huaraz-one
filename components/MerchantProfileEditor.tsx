@@ -241,39 +241,39 @@ const [editingEventId, setEditingEventId] = useState<string | null>(null);
 
   const lastBusinessIdRef = useRef<string>(business.id);
 
-  useEffect(() => {
-  let cancelled = false;
-  const supabase = getSupabase();
-  if (!supabase || !business.id) return;
+useEffect(() => {
+    let cancelled = false;
+    const supabase = getSupabase();
+    if (!supabase || !business.id) return;
 
-  (async () => {
-    const { data, error } = await supabase
-      .from('business_events')
-      .select('*')
-      .eq('business_id', business.id)
-      .order('start_date', { ascending: true });
+    (async () => {
+      const { data, error } = await supabase
+        .from('business_events')
+        .select('*')
+        .eq('business_id', business.id)
+        .order('start_date', { ascending: true });
 
-    if (!cancelled && !error && Array.isArray(data)) {
-      setEvents(
-        data.map((row: any) => ({
-          id: String(row.id),
-          title: row.title || '',
-          event_type: row.event_type || 'festividad',
-          start_date: row.start_date || '',
-          end_date: row.end_date || undefined,
-          start_time: row.start_time || undefined,
-          description: row.description || undefined,
-          flyer_url: row.flyer_url || undefined,
-          is_active: row.is_active ?? true,
-        }))
-      );
-    }
-  })();
+      if (!cancelled && !error && Array.isArray(data)) {
+        setEvents(
+          data.map((row: any) => ({
+            id: String(row.id),
+            title: row.title || '',
+            event_type: row.event_type || 'festividad',
+            start_date: row.start_date || '',
+            end_date: row.end_date || undefined,
+            start_time: row.start_time || undefined,
+            description: row.description || undefined,
+            flyer_url: row.flyer_url || undefined,
+            is_active: row.is_active ?? true,
+          }))
+        );
+      }
+    })();
 
-  return () => {
-    cancelled = true;
-  };
-}, [business.id]);
+    return () => {
+      cancelled = true;
+    };
+  }, [business.id]);
     
     const changedBusiness = lastBusinessIdRef.current !== business.id;
     if (changedBusiness) {
@@ -312,38 +312,29 @@ const [editingEventId, setEditingEventId] = useState<string | null>(null);
     galleryUrls.length,
   ]);
 useEffect(() => {
-    let cancelled = false;
-    const supabase = getSupabase();
-    if (!supabase || !business.id) return;
+    const changedBusiness = lastBusinessIdRef.current !== business.id;
+    if (changedBusiness) {
+      lastBusinessIdRef.current = business.id;
+      setMenuPages(initialMenuPages);
+      setGalleryUrls(initialGallery);
+      setCatalogType(business.catalog_type || 'carta');
+      setGoogleLat(
+        toCoordString(business.google_lat ?? (localCatalogMatch as any)?.googleLat ?? business.lat ?? localCatalogMatch?.lat)
+      );
+      setGoogleLng(
+        toCoordString(business.google_lng ?? (localCatalogMatch as any)?.googleLng ?? business.lng ?? localCatalogMatch?.lng)
+      );
+      setIllustratedLat(toCoordString(business.lat ?? localCatalogMatch?.lat));
+      setIllustratedLng(toCoordString(business.lng ?? localCatalogMatch?.lng));
+      return;
+    }
 
-    (async () => {
-      const { data, error } = await supabase
-        .from('business_events')
-        .select('*')
-        .eq('business_id', business.id)
-        .order('start_date', { ascending: true });
-
-      if (!cancelled && !error && Array.isArray(data)) {
-        setEvents(
-          data.map((row: any) => ({
-            id: String(row.id),
-            title: row.title || '',
-            event_type: row.event_type || 'festividad',
-            start_date: row.start_date || '',
-            end_date: row.end_date || undefined,
-            start_time: row.start_time || undefined,
-            description: row.description || undefined,
-            flyer_url: row.flyer_url || undefined,
-            is_active: row.is_active ?? true,
-          }))
-        );
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [business.id]);
+    if (menuPages.length === 0 && initialMenuPages.length > 0) {
+      setMenuPages(initialMenuPages);
+    }
+    if (galleryUrls.length === 0 && initialGallery.length > 0) {
+      setGalleryUrls(initialGallery);
+    }
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
