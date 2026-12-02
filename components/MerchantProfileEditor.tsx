@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { getSupabase } from '../services/supabase';
 import { useAppContext } from '../context/AppContext';
 
-export interface EditableMerchantBusiness {
+export interface MerchantEventItem {
   id: string;
   title: string;
   event_type: 'festividad' | 'evento' | 'promocion' | 'musica' | 'gastronomia';
@@ -12,6 +12,10 @@ export interface EditableMerchantBusiness {
   description?: string;
   flyer_url?: string;
   is_active: boolean;
+}
+
+export interface EditableMerchantBusiness {
+  id: string;
   name: string;
   category: string | null;
   city: string | null;
@@ -38,6 +42,7 @@ export interface EditableMerchantBusiness {
   lng?: number | null;
   google_lat?: number | null;
   google_lng?: number | null;
+  events?: MerchantEventItem[];
 }
 
 interface MerchantProfileEditorProps {
@@ -215,21 +220,22 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
   const [illustratedLng, setIllustratedLng] = useState<string>(
     toCoordString(business.lng ?? localCatalogMatch?.lng)
   );
- const illustratedPickerRef = useRef<HTMLDivElement | null>(null);
+  const illustratedPickerRef = useRef<HTMLDivElement | null>(null);
   const illustratedImgRef = useRef<HTMLImageElement | null>(null);
   const [illustratedZoom, setIllustratedZoom] = useState<number>(1);
   const [isDraggingIllustratedPin, setIsDraggingIllustratedPin] = useState<boolean>(false);
+
   const [events, setEvents] = useState<MerchantEventItem[]>(
-  Array.isArray((business as any).events) ? (business as any).events : []
-);
-const [newEventTitle, setNewEventTitle] = useState('');
-const [newEventType, setNewEventType] = useState<MerchantEventItem['event_type']>('festividad');
-const [newEventDate, setNewEventDate] = useState('');
-const [newEventEndDate, setNewEventEndDate] = useState('');
-const [newEventTime, setNewEventTime] = useState('');
-const [newEventDescription, setNewEventDescription] = useState('');
-const [newEventFlyer, setNewEventFlyer] = useState('');
-const [editingEventId, setEditingEventId] = useState<string | null>(null);
+    Array.isArray((business as any).events) ? (business as any).events : []
+  );
+  const [newEventTitle, setNewEventTitle] = useState('');
+  const [newEventType, setNewEventType] = useState<MerchantEventItem['event_type']>('festividad');
+  const [newEventDate, setNewEventDate] = useState('');
+  const [newEventEndDate, setNewEventEndDate] = useState('');
+  const [newEventTime, setNewEventTime] = useState('');
+  const [newEventDescription, setNewEventDescription] = useState('');
+  const [newEventFlyer, setNewEventFlyer] = useState('');
+  const [editingEventId, setEditingEventId] = useState<string | null>(null);
 
   const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
   const [coverUrl, setCoverUrl] = useState(
@@ -278,6 +284,40 @@ const [editingEventId, setEditingEventId] = useState<string | null>(null);
     menuPages.length,
     galleryUrls.length,
   ]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = getSupabase();
+    if (!supabase || !business.id) return;
+
+    (async () => {
+      const { data, error } = await supabase
+        .from('business_events')
+        .select('*')
+        .eq('business_id', business.id)
+        .order('start_date', { ascending: true });
+
+      if (!cancelled && !error && Array.isArray(data)) {
+        setEvents(
+          data.map((row: any) => ({
+            id: String(row.id),
+            title: row.title || '',
+            event_type: row.event_type || 'festividad',
+            start_date: row.start_date || '',
+            end_date: row.end_date || undefined,
+            start_time: row.start_time || undefined,
+            description: row.description || undefined,
+            flyer_url: row.flyer_url || undefined,
+            is_active: row.is_active ?? true,
+          }))
+        );
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [business.id]);
 
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -514,8 +554,8 @@ const [editingEventId, setEditingEventId] = useState<string | null>(null);
     );
   };
 
-  // Conversión clic/arrastre en el selector visual del Mapa Ilustrado
-const updateIllustratedFromPointer = (clientX: number, clientY: number) => {
+// Conversión clic/arrastre en el selector visual del Mapa Ilustrado
+  const updateIllustratedFromPointer = (clientX: number, clientY: number) => {
     const el = illustratedImgRef.current || illustratedPickerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -530,80 +570,81 @@ const updateIllustratedFromPointer = (clientX: number, clientY: number) => {
     setIllustratedLat(lat.toFixed(6));
     setIllustratedLng(lng.toFixed(6));
   };
+
   const resetEventForm = () => {
-  setEditingEventId(null);
-  setNewEventTitle('');
-  setNewEventType('festividad');
-  setNewEventDate('');
-  setNewEventEndDate('');
-  setNewEventTime('');
-  setNewEventDescription('');
-  setNewEventFlyer('');
-};
-
-const handleSaveEventDraft = () => {
-  if (!newEventTitle.trim() || !newEventDate.trim()) return;
-
-  if (editingEventId) {
-    setEvents((prev) =>
-      prev.map((ev) =>
-        ev.id === editingEventId
-          ? {
-              ...ev,
-              title: newEventTitle.trim(),
-              event_type: newEventType,
-              start_date: newEventDate,
-              end_date: newEventEndDate || undefined,
-              start_time: newEventTime || undefined,
-              description: newEventDescription.trim() || undefined,
-              flyer_url: newEventFlyer.trim() || undefined,
-            }
-          : ev
-      )
-    );
-    resetEventForm();
-    return;
-  }
-
-  const created: MerchantEventItem = {
-    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-    title: newEventTitle.trim(),
-    event_type: newEventType,
-    start_date: newEventDate,
-    end_date: newEventEndDate || undefined,
-    start_time: newEventTime || undefined,
-    description: newEventDescription.trim() || undefined,
-    flyer_url: newEventFlyer.trim() || undefined,
-    is_active: true,
+    setEditingEventId(null);
+    setNewEventTitle('');
+    setNewEventType('festividad');
+    setNewEventDate('');
+    setNewEventEndDate('');
+    setNewEventTime('');
+    setNewEventDescription('');
+    setNewEventFlyer('');
   };
 
-  setEvents((prev) => [created, ...prev]);
-  resetEventForm();
-};
+  const handleSaveEventDraft = () => {
+    if (!newEventTitle.trim() || !newEventDate.trim()) return;
 
-const handleEditEvent = (ev: MerchantEventItem) => {
-  setEditingEventId(ev.id);
-  setNewEventTitle(ev.title);
-  setNewEventType(ev.event_type);
-  setNewEventDate(ev.start_date);
-  setNewEventEndDate(ev.end_date || '');
-  setNewEventTime(ev.start_time || '');
-  setNewEventDescription(ev.description || '');
-  setNewEventFlyer(ev.flyer_url || '');
-};
+    if (editingEventId) {
+      setEvents((prev) =>
+        prev.map((ev) =>
+          ev.id === editingEventId
+            ? {
+                ...ev,
+                title: newEventTitle.trim(),
+                event_type: newEventType,
+                start_date: newEventDate,
+                end_date: newEventEndDate || undefined,
+                start_time: newEventTime || undefined,
+                description: newEventDescription.trim() || undefined,
+                flyer_url: newEventFlyer.trim() || undefined,
+              }
+            : ev
+        )
+      );
+      resetEventForm();
+      return;
+    }
 
-const handleToggleEventActive = (id: string) => {
-  setEvents((prev) =>
-    prev.map((ev) => (ev.id === id ? { ...ev, is_active: !ev.is_active } : ev))
-  );
-};
+    const created: MerchantEventItem = {
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      title: newEventTitle.trim(),
+      event_type: newEventType,
+      start_date: newEventDate,
+      end_date: newEventEndDate || undefined,
+      start_time: newEventTime || undefined,
+      description: newEventDescription.trim() || undefined,
+      flyer_url: newEventFlyer.trim() || undefined,
+      is_active: true,
+    };
 
-const handleDeleteEvent = (id: string) => {
-  setEvents((prev) => prev.filter((ev) => ev.id !== id));
-  if (editingEventId === id) {
+    setEvents((prev) => [created, ...prev]);
     resetEventForm();
-  }
-};
+  };
+
+  const handleEditEvent = (ev: MerchantEventItem) => {
+    setEditingEventId(ev.id);
+    setNewEventTitle(ev.title);
+    setNewEventType(ev.event_type);
+    setNewEventDate(ev.start_date);
+    setNewEventEndDate(ev.end_date || '');
+    setNewEventTime(ev.start_time || '');
+    setNewEventDescription(ev.description || '');
+    setNewEventFlyer(ev.flyer_url || '');
+  };
+
+  const handleToggleEventActive = (id: string) => {
+    setEvents((prev) =>
+      prev.map((ev) => (ev.id === id ? { ...ev, is_active: !ev.is_active } : ev))
+    );
+  };
+
+  const handleDeleteEvent = (id: string) => {
+    setEvents((prev) => prev.filter((ev) => ev.id !== id));
+    if (editingEventId === id) {
+      resetEventForm();
+    }
+  };
 
   const illustratedMarkerPercent = useMemo(() => {
     const latNum = parseCoordNumber(illustratedLat);
@@ -684,6 +725,51 @@ const handleDeleteEvent = (id: string) => {
         });
       } else {
         const updatedRow = data[0] as EditableMerchantBusiness;
+
+        const currentIds = events.map((ev) => ev.id).filter(Boolean);
+        const { data: existingRows, error: fetchExistingError } = await supabase
+          .from('business_events')
+          .select('id')
+          .eq('business_id', business.id);
+
+        if (fetchExistingError) throw fetchExistingError;
+
+        const existingIds = (existingRows || []).map((row: any) => String(row.id));
+        const idsToDelete = existingIds.filter((id) => !currentIds.includes(id));
+
+        if (idsToDelete.length > 0) {
+          const { error: deleteError } = await supabase
+            .from('business_events')
+            .delete()
+            .in('id', idsToDelete);
+
+          if (deleteError) throw deleteError;
+        }
+
+        const normalizedEvents = events
+          .filter((ev) => ev.title.trim() && ev.start_date.trim())
+          .map((ev) => ({
+            id: ev.id,
+            business_id: business.id,
+            title: ev.title.trim(),
+            event_type: ev.event_type,
+            start_date: ev.start_date,
+            end_date: ev.end_date || null,
+            start_time: ev.start_time || null,
+            description: ev.description?.trim() || null,
+            flyer_url: ev.flyer_url?.trim() || null,
+            is_active: ev.is_active,
+            updated_at: new Date().toISOString(),
+          }));
+
+        if (normalizedEvents.length > 0) {
+          const { error: upsertError } = await supabase
+            .from('business_events')
+            .upsert(normalizedEvents, { onConflict: 'id' });
+
+          if (upsertError) throw upsertError;
+        }
+
         const savedDbGallery = Array.isArray(updatedRow.gallery_urls)
           ? updatedRow.gallery_urls.map(cleanUrl).filter(Boolean)
           : sanitizedGallery;
@@ -699,6 +785,7 @@ const handleDeleteEvent = (id: string) => {
           lng: updatedRow.lng ?? parsedIllusLng,
           google_lat: updatedRow.google_lat ?? parsedGoogleLat,
           google_lng: updatedRow.google_lng ?? parsedGoogleLng,
+          events,
         });
         setBanner({
           type: 'success',
@@ -1162,74 +1249,7 @@ const handleDeleteEvent = (id: string) => {
         </div>
       </div>
 
-      {/* TARJETA 4: EXPERIENCIA Y TARJETA DE RESERVA INMEDIATA */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
-        <div>
-          <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
-            4. Tarjeta de Experiencia y Reserva Inmediata
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Personaliza el bloque destacado de reserva en tu ficha pública. Si los dejas vacíos, se usará el diseño automático de tu categoría.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <label className="block text-xs font-bold text-slate-700">
-              Título de experiencia (2 a 3 palabras)
-            </label>
-            <input
-              type="text"
-              maxLength={45}
-              value={experienceTitle}
-              onChange={(e) => setExperienceTitle(e.target.value)}
-              placeholder="Ej. EXPERIENCIA NOVOANDINA"
-              className="w-full bg-slate-50 border border-slate-300 focus:border-slate-900 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm text-slate-900 uppercase outline-none"
-            />
-            <span className="text-[11px] text-slate-400 block">
-              La última palabra se pintará en naranja automáticamente.
-            </span>
-          </div>
-
-          <div className="space-y-1">
-            <label className="block text-xs font-bold text-slate-700">
-              Texto del botón de reserva (WhatsApp)
-            </label>
-            <select
-              value={reserveCtaLabel}
-              onChange={(e) => setReserveCtaLabel(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-300 focus:border-slate-900 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 outline-none"
-            >
-              <option value="">Automático según categoría</option>
-              <option value="Reservar Mesa">Reservar Mesa</option>
-              <option value="Reservar Habitación">Reservar Habitación</option>
-              <option value="Reservar Tour">Reservar Tour</option>
-              <option value="Reservar Ahora">Reservar Ahora</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="space-y-1">
-          <div className="flex items-center justify-between">
-            <label className="block text-xs font-bold text-slate-700">
-              Descripción de la experiencia y rango de precios
-            </label>
-            <span className="text-[11px] text-slate-400">
-              {experienceDescription.length}/160
-            </span>
-          </div>
-          <textarea
-            rows={2}
-            maxLength={160}
-            value={experienceDescription}
-            onChange={(e) => setExperienceDescription(e.target.value)}
-            placeholder="Ej. Fusión de cocina contemporánea con insumos y platos tradicionales de Áncash. (S/ 50 - S/ 80)"
-            className="w-full bg-slate-50 border border-slate-300 focus:border-slate-900 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none"
-          />
-        </div>
-      </div>
-
-      {/* TARJETA 5: PINES EN EL MAPA (GOOGLE MAPS + MAPA ILUSTRADO) */}
+ {/* TARJETA 5: PINES EN EL MAPA (GOOGLE MAPS + MAPA ILUSTRADO) */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
         <div>
           <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
@@ -1316,7 +1336,135 @@ const handleDeleteEvent = (id: string) => {
               </a>
             )}
           </div>
-          {/* TARJETA 6: EVENTOS Y FESTIVIDADES */}
+
+          {/* Bloque B: Mapa Ilustrado */}
+          <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/50">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                <i className="fas fa-image text-[#F58220]"></i>
+                <span>Mapa Ilustrado de Huaraz</span>
+              </span>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setIllustratedZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
+                  disabled={illustratedZoom <= 1}
+                  title="Alejar mapa"
+                  className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 disabled:opacity-40 border border-slate-300 text-[11px] font-bold text-slate-800"
+                >
+                  -
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIllustratedZoom(1)}
+                  title="Restablecer zoom"
+                  className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-800"
+                >
+                  {Math.round(illustratedZoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIllustratedZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
+                  disabled={illustratedZoom >= 3}
+                  title="Acercar mapa"
+                  className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 disabled:opacity-40 border border-slate-300 text-[11px] font-bold text-slate-800"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={illustratedPickerRef}
+              className="relative w-full max-h-80 overflow-auto rounded-xl border border-slate-300 bg-slate-900 select-none"
+            >
+              <div
+                onMouseDown={(e) => {
+                  setIsDraggingIllustratedPin(true);
+                  updateIllustratedFromPointer(e.clientX, e.clientY);
+                }}
+                onMouseMove={(e) => {
+                  if (isDraggingIllustratedPin) {
+                    updateIllustratedFromPointer(e.clientX, e.clientY);
+                  }
+                }}
+                onMouseUp={() => setIsDraggingIllustratedPin(false)}
+                onMouseLeave={() => setIsDraggingIllustratedPin(false)}
+                onTouchStart={(e) => {
+                  if (e.touches[0]) {
+                    setIsDraggingIllustratedPin(true);
+                    updateIllustratedFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+                  }
+                }}
+                onTouchMove={(e) => {
+                  if (e.touches[0]) {
+                    updateIllustratedFromPointer(e.touches[0].clientX, e.touches[0].clientY);
+                  }
+                }}
+                onTouchEnd={() => setIsDraggingIllustratedPin(false)}
+                style={{
+                  width: `${illustratedZoom * 100}%`,
+                  transformOrigin: 'top left',
+                }}
+                className="relative cursor-crosshair select-none"
+              >
+                <img
+                  ref={illustratedImgRef}
+                  src={ILLUSTRATED_MAP_URL}
+                  alt="Mapa Ilustrado Huaraz"
+                  draggable={false}
+                  className="w-full h-auto block pointer-events-none select-none"
+                />
+                {illustratedMarkerPercent && (
+                  <div
+                    style={{
+                      left: `${illustratedMarkerPercent.left}%`,
+                      top: `${illustratedMarkerPercent.top}%`,
+                      transform: 'translate(-50%, -100%)',
+                    }}
+                    className="absolute z-10 pointer-events-none flex flex-col items-center"
+                  >
+                    <div className="w-7 h-7 rounded-full bg-[#F58220] border-2 border-white text-white shadow-lg flex items-center justify-center">
+                      <i className="fas fa-location-dot text-[11px]"></i>
+                    </div>
+                    <div className="w-2 h-2 rotate-45 bg-[#F58220] border-r border-b border-white -mt-1"></div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <p className="text-[10px] text-slate-500">
+              Haz clic o arrastra tu pin sobre el plano. Usa <span className="font-bold">+</span> / <span className="font-bold">-</span> y el desplazamiento para ubicarlo con mayor precisión.
+            </p>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-700">Latitud Ilustrado</label>
+                <input
+                  type="text"
+                  value={illustratedLat}
+                  onChange={(e) => setIllustratedLat(e.target.value)}
+                  placeholder="-9.547000"
+                  className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[11px] font-bold text-slate-700">Longitud Ilustrado</label>
+                <input
+                  type="text"
+                  value={illustratedLng}
+                  onChange={(e) => setIllustratedLng(e.target.value)}
+                  placeholder="-77.500800"
+                  className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 outline-none"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* TARJETA 6: EVENTOS Y FESTIVIDADES */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -1502,133 +1650,6 @@ const handleDeleteEvent = (id: string) => {
             ))}
           </div>
         )}
-      </div>
-
-     {/* Bloque B: Mapa Ilustrado */}
-          <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/50">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-                <i className="fas fa-image text-[#F58220]"></i>
-                <span>Mapa Ilustrado de Huaraz</span>
-              </span>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setIllustratedZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
-                  disabled={illustratedZoom <= 1}
-                  title="Alejar mapa"
-                  className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 disabled:opacity-40 border border-slate-300 text-[11px] font-bold text-slate-800"
-                >
-                  -
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIllustratedZoom(1)}
-                  title="Restablecer zoom"
-                  className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-800"
-                >
-                  {Math.round(illustratedZoom * 100)}%
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIllustratedZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
-                  disabled={illustratedZoom >= 3}
-                  title="Acercar mapa"
-                  className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 disabled:opacity-40 border border-slate-300 text-[11px] font-bold text-slate-800"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            <div
-              ref={illustratedPickerRef}
-              className="relative w-full max-h-80 overflow-auto rounded-xl border border-slate-300 bg-slate-900 select-none"
-            >
-              <div
-                onMouseDown={(e) => {
-                  setIsDraggingIllustratedPin(true);
-                  updateIllustratedFromPointer(e.clientX, e.clientY);
-                }}
-                onMouseMove={(e) => {
-                  if (isDraggingIllustratedPin) {
-                    updateIllustratedFromPointer(e.clientX, e.clientY);
-                  }
-                }}
-                onMouseUp={() => setIsDraggingIllustratedPin(false)}
-                onMouseLeave={() => setIsDraggingIllustratedPin(false)}
-                onTouchStart={(e) => {
-                  if (e.touches[0]) {
-                    setIsDraggingIllustratedPin(true);
-                    updateIllustratedFromPointer(e.touches[0].clientX, e.touches[0].clientY);
-                  }
-                }}
-                onTouchMove={(e) => {
-                  if (e.touches[0]) {
-                    updateIllustratedFromPointer(e.touches[0].clientX, e.touches[0].clientY);
-                  }
-                }}
-                onTouchEnd={() => setIsDraggingIllustratedPin(false)}
-                style={{
-                  width: `${illustratedZoom * 100}%`,
-                  transformOrigin: 'top left',
-                }}
-                className="relative cursor-crosshair select-none"
-              >
-                <img
-                  ref={illustratedImgRef}
-                  src={ILLUSTRATED_MAP_URL}
-                  alt="Mapa Ilustrado Huaraz"
-                  draggable={false}
-                  className="w-full h-auto block pointer-events-none select-none"
-                />
-                {illustratedMarkerPercent && (
-                  <div
-                    style={{
-                      left: `${illustratedMarkerPercent.left}%`,
-                      top: `${illustratedMarkerPercent.top}%`,
-                      transform: 'translate(-50%, -100%)',
-                    }}
-                    className="absolute z-10 pointer-events-none flex flex-col items-center"
-                  >
-                    <div className="w-7 h-7 rounded-full bg-[#F58220] border-2 border-white text-white shadow-lg flex items-center justify-center">
-                      <i className="fas fa-location-dot text-[11px]"></i>
-                    </div>
-                    <div className="w-2 h-2 rotate-45 bg-[#F58220] border-r border-b border-white -mt-1"></div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <p className="text-[10px] text-slate-500">
-              Haz clic o arrastra tu pin sobre el plano. Usa <span className="font-bold">+</span> / <span className="font-bold">-</span> y el desplazamiento para ubicarlo con mayor precisión.
-            </p>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-700">Latitud Ilustrado</label>
-                <input
-                  type="text"
-                  value={illustratedLat}
-                  onChange={(e) => setIllustratedLat(e.target.value)}
-                  placeholder="-9.547000"
-                  className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 outline-none"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-700">Longitud Ilustrado</label>
-                <input
-                  type="text"
-                  value={illustratedLng}
-                  onChange={(e) => setIllustratedLng(e.target.value)}
-                  placeholder="-77.500800"
-                  className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 outline-none"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
 
       <div className="flex justify-end">
