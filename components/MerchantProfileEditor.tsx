@@ -1,7 +1,17 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { getSupabase } from '../services/supabase';
 import { useAppContext } from '../context/AppContext';
-
+export interface MerchantPromotionItem {
+  id: string;
+  title: string;
+  promo_type: 'descuento' | '2x1' | 'combo' | 'cortesia' | 'temporada';
+  discount_label?: string;
+  description?: string;
+  terms?: string;
+  valid_until?: string;
+  flyer_url?: string;
+  is_active: boolean;
+}
 export interface MerchantEventItem {
   id: string;
   title: string;
@@ -17,6 +27,7 @@ export interface MerchantEventItem {
 export interface EditableMerchantBusiness {
   id: string;
   name: string;
+  promotions?: MerchantPromotionItem[];
   category: string | null;
   city: string | null;
   location: string | null;
@@ -236,6 +247,17 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
   const [newEventDescription, setNewEventDescription] = useState('');
   const [newEventFlyer, setNewEventFlyer] = useState('');
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
+  const [promotions, setPromotions] = useState<MerchantPromotionItem[]>(
+    Array.isArray((business as any).promotions) ? (business as any).promotions : []
+  );
+  const [newPromoTitle, setNewPromoTitle] = useState('');
+  const [newPromoType, setNewPromoType] = useState<MerchantPromotionItem['promo_type']>('descuento');
+  const [newPromoDiscountLabel, setNewPromoDiscountLabel] = useState('');
+  const [newPromoValidUntil, setNewPromoValidUntil] = useState('');
+  const [newPromoFlyer, setNewPromoFlyer] = useState('');
+  const [newPromoDescription, setNewPromoDescription] = useState('');
+  const [newPromoTerms, setNewPromoTerms] = useState('');
+  const [editingPromotionId, setEditingPromotionId] = useState<string | null>(null);
 
   const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
   const [coverUrl, setCoverUrl] = useState(
@@ -285,28 +307,37 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
     galleryUrls.length,
   ]);
 
-  useEffect(() => {
+useEffect(() => {
     let cancelled = false;
     const supabase = getSupabase();
     if (!supabase || !business.id) return;
 
+    setEditingPromotionId(null);
+    setNewPromoTitle('');
+    setNewPromoType('descuento');
+    setNewPromoDiscountLabel('');
+    setNewPromoValidUntil('');
+    setNewPromoFlyer('');
+    setNewPromoDescription('');
+    setNewPromoTerms('');
+
     (async () => {
       const { data, error } = await supabase
-        .from('business_events')
+        .from('business_promotions')
         .select('*')
         .eq('business_id', business.id)
-        .order('start_date', { ascending: true });
+        .order('created_at', { ascending: false });
 
       if (!cancelled && !error && Array.isArray(data)) {
-        setEvents(
+        setPromotions(
           data.map((row: any) => ({
             id: String(row.id),
             title: row.title || '',
-            event_type: row.event_type || 'festividad',
-            start_date: row.start_date || '',
-            end_date: row.end_date || undefined,
-            start_time: row.start_time || undefined,
+            promo_type: row.promo_type || 'descuento',
+            discount_label: row.discount_label || undefined,
             description: row.description || undefined,
+            terms: row.terms || undefined,
+            valid_until: row.valid_until || undefined,
             flyer_url: row.flyer_url || undefined,
             is_active: row.is_active ?? true,
           }))
@@ -645,6 +676,80 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
       resetEventForm();
     }
   };
+  const resetPromotionForm = () => {
+    setEditingPromotionId(null);
+    setNewPromoTitle('');
+    setNewPromoType('descuento');
+    setNewPromoDiscountLabel('');
+    setNewPromoValidUntil('');
+    setNewPromoFlyer('');
+    setNewPromoDescription('');
+    setNewPromoTerms('');
+  };
+
+  const handleSavePromotionDraft = () => {
+    if (!newPromoTitle.trim()) return;
+
+    if (editingPromotionId) {
+      setPromotions((prev) =>
+        prev.map((promo) =>
+          promo.id === editingPromotionId
+            ? {
+                ...promo,
+                title: newPromoTitle.trim(),
+                promo_type: newPromoType,
+                discount_label: newPromoDiscountLabel.trim() || undefined,
+                valid_until: newPromoValidUntil || undefined,
+                flyer_url: newPromoFlyer.trim() || undefined,
+                description: newPromoDescription.trim() || undefined,
+                terms: newPromoTerms.trim() || undefined,
+              }
+            : promo
+        )
+      );
+      resetPromotionForm();
+      return;
+    }
+
+    const created: MerchantPromotionItem = {
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      title: newPromoTitle.trim(),
+      promo_type: newPromoType,
+      discount_label: newPromoDiscountLabel.trim() || undefined,
+      valid_until: newPromoValidUntil || undefined,
+      flyer_url: newPromoFlyer.trim() || undefined,
+      description: newPromoDescription.trim() || undefined,
+      terms: newPromoTerms.trim() || undefined,
+      is_active: true,
+    };
+
+    setPromotions((prev) => [created, ...prev]);
+    resetPromotionForm();
+  };
+
+  const handleEditPromotion = (promo: MerchantPromotionItem) => {
+    setEditingPromotionId(promo.id);
+    setNewPromoTitle(promo.title);
+    setNewPromoType(promo.promo_type);
+    setNewPromoDiscountLabel(promo.discount_label || '');
+    setNewPromoValidUntil(promo.valid_until || '');
+    setNewPromoFlyer(promo.flyer_url || '');
+    setNewPromoDescription(promo.description || '');
+    setNewPromoTerms(promo.terms || '');
+  };
+
+  const handleTogglePromotionActive = (id: string) => {
+    setPromotions((prev) =>
+      prev.map((promo) => (promo.id === id ? { ...promo, is_active: !promo.is_active } : promo))
+    );
+  };
+
+  const handleDeletePromotion = (id: string) => {
+    setPromotions((prev) => prev.filter((promo) => promo.id !== id));
+    if (editingPromotionId === id) {
+      resetPromotionForm();
+    }
+  };
 
   const illustratedMarkerPercent = useMemo(() => {
     const latNum = parseCoordNumber(illustratedLat);
@@ -768,6 +873,49 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
             .upsert(normalizedEvents, { onConflict: 'id' });
 
           if (upsertError) throw upsertError;
+        }
+        const currentPromoIds = promotions.map((pr) => pr.id).filter(Boolean);
+        const { data: existingPromoRows, error: fetchExistingPromoError } = await supabase
+          .from('business_promotions')
+          .select('id')
+          .eq('business_id', business.id);
+
+        if (fetchExistingPromoError) throw fetchExistingPromoError;
+
+        const existingPromoIds = (existingPromoRows || []).map((row: any) => String(row.id));
+        const promoIdsToDelete = existingPromoIds.filter((id) => !currentPromoIds.includes(id));
+
+        if (promoIdsToDelete.length > 0) {
+          const { error: deletePromoError } = await supabase
+            .from('business_promotions')
+            .delete()
+            .in('id', promoIdsToDelete);
+
+          if (deletePromoError) throw deletePromoError;
+        }
+
+        const normalizedPromotions = promotions
+          .filter((pr) => pr.title.trim())
+          .map((pr) => ({
+            id: pr.id,
+            business_id: business.id,
+            title: pr.title.trim(),
+            promo_type: pr.promo_type,
+            discount_label: pr.discount_label?.trim() || null,
+            description: pr.description?.trim() || null,
+            terms: pr.terms?.trim() || null,
+            valid_until: pr.valid_until || null,
+            flyer_url: pr.flyer_url?.trim() || null,
+            is_active: pr.is_active,
+            updated_at: new Date().toISOString(),
+          }));
+
+        if (normalizedPromotions.length > 0) {
+          const { error: upsertPromoError } = await supabase
+            .from('business_promotions')
+            .upsert(normalizedPromotions, { onConflict: 'id' });
+
+          if (upsertPromoError) throw upsertPromoError;
         }
 
         const savedDbGallery = Array.isArray(updatedRow.gallery_urls)
@@ -1641,6 +1789,217 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDeleteEvent(ev.id)}
+                    className="px-2.5 py-1.5 rounded-lg border border-red-200 hover:bg-red-50 text-[11px] font-bold text-red-600"
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      {/* TARJETA 7: PROMOCIONES DEL NEGOCIO */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+              7. Promociones y Ofertas del Negocio
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Crea ofertas especiales, 2x1, descuentos o combos para atraer visitantes a tu local.
+            </p>
+          </div>
+          <span className="text-[11px] font-bold text-[#F58220] bg-orange-50 border border-orange-200 px-3 py-1 rounded-full">
+            {promotions.length} {promotions.length === 1 ? 'promoción' : 'promociones'}
+          </span>
+        </div>
+
+        <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/50">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="space-y-1 sm:col-span-2 lg:col-span-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                Título de la promoción *
+              </label>
+              <input
+                type="text"
+                value={newPromoTitle}
+                onChange={(e) => setNewPromoTitle(e.target.value)}
+                placeholder="Ej. 2x1 en Pisco Sour o 15% en Tours"
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">Tipo de promo</label>
+              <select
+                value={newPromoType}
+                onChange={(e) => setNewPromoType(e.target.value as MerchantPromotionItem['promo_type'])}
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              >
+                <option value="descuento">Descuento (% o S/)</option>
+                <option value="2x1">2x1</option>
+                <option value="combo">Combo / Paquete</option>
+                <option value="cortesia">Cortesía / Regalo</option>
+                <option value="temporada">Temporada especial</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                Etiqueta destacada (opcional)
+              </label>
+              <input
+                type="text"
+                value={newPromoDiscountLabel}
+                onChange={(e) => setNewPromoDiscountLabel(e.target.value)}
+                placeholder="Ej. -20%, 2x1, S/ 25"
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                Válido hasta (opcional)
+              </label>
+              <input
+                type="date"
+                value={newPromoValidUntil}
+                onChange={(e) => setNewPromoValidUntil(e.target.value)}
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1 sm:col-span-2">
+              <label className="block text-[11px] font-bold text-slate-700">
+                URL de imagen promocional / flyer (opcional)
+              </label>
+              <input
+                type="text"
+                value={newPromoFlyer}
+                onChange={(e) => setNewPromoFlyer(e.target.value)}
+                placeholder="https://..."
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                Detalle de la promoción
+              </label>
+              <textarea
+                rows={2}
+                value={newPromoDescription}
+                onChange={(e) => setNewPromoDescription(e.target.value)}
+                placeholder="Explica en qué consiste la oferta y qué incluye..."
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                Condiciones o restricciones (opcional)
+              </label>
+              <textarea
+                rows={2}
+                value={newPromoTerms}
+                onChange={(e) => setNewPromoTerms(e.target.value)}
+                placeholder="Ej. Mencionar Huaraz Explorer, sujeto a disponibilidad..."
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {editingPromotionId && (
+              <button
+                type="button"
+                onClick={resetPromotionForm}
+                className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700"
+              >
+                Cancelar edición
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleSavePromotionDraft}
+              disabled={!newPromoTitle.trim()}
+              className="bg-[#2A4D69] hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors inline-flex items-center gap-1.5"
+            >
+              <i className={`fas ${editingPromotionId ? 'fa-check' : 'fa-tag'}`}></i>
+              <span>{editingPromotionId ? 'Actualizar promoción' : 'Agregar promoción'}</span>
+            </button>
+          </div>
+        </div>
+
+        {promotions.length === 0 ? (
+          <div className="text-center py-6 border border-dashed border-slate-200 rounded-xl text-xs text-slate-400">
+            Aún no has agregado promociones para este negocio.
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {promotions.map((promo) => (
+              <div
+                key={promo.id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-white"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-extrabold text-slate-900">{promo.title}</span>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-orange-50 text-[#F58220] border border-orange-200">
+                      {promo.promo_type}
+                    </span>
+                    {promo.discount_label && (
+                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-[#2A4D69]/10 text-[#2A4D69] border border-[#2A4D69]/20">
+                        {promo.discount_label}
+                      </span>
+                    )}
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                        promo.is_active
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-slate-100 text-slate-500 border border-slate-200'
+                      }`}
+                    >
+                      {promo.is_active ? 'Visible' : 'Oculta'}
+                    </span>
+                  </div>
+                  {promo.valid_until && (
+                    <p className="text-[11px] text-slate-500">
+                      <i className="fas fa-clock mr-1 text-[#2A4D69]"></i>
+                      Válido hasta: {promo.valid_until}
+                    </p>
+                  )}
+                  {promo.description && (
+                    <p className="text-xs text-slate-600 line-clamp-2">{promo.description}</p>
+                  )}
+                  {promo.terms && (
+                    <p className="text-[11px] text-slate-400 line-clamp-1">
+                      Condiciones: {promo.terms}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePromotionActive(promo.id)}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-slate-700"
+                  >
+                    {promo.is_active ? 'Ocultar' : 'Activar'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleEditPromotion(promo)}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-[#2A4D69]"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePromotion(promo.id)}
                     className="px-2.5 py-1.5 rounded-lg border border-red-200 hover:bg-red-50 text-[11px] font-bold text-red-600"
                   >
                     Eliminar
