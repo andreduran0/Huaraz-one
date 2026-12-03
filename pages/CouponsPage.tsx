@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAppContext } from '../context/AppContext';
 import { Link } from 'react-router-dom';
 import { getSupabase } from '../services/supabase';
@@ -10,17 +10,40 @@ const generateVoucherCode = () => {
     return `HEXP-${randomNum}`;
 };
 
-const CouponCard: React.FC<{ coupon: any; business: any }> = ({ coupon, business }) => {
+interface CombinedCouponItem {
+    id: string;
+    businessId: string;
+    title: string;
+    description: string;
+    expiryDate?: string;
+    promoType?: string;
+    discountLabel?: string;
+    terms?: string;
+    flyerUrl?: string;
+    isMerchantPromo?: boolean;
+}
+
+const PROMO_TYPE_LABELS: Record<string, { es: string; en: string }> = {
+    descuento: { es: 'Descuento', en: 'Discount' },
+    '2x1': { es: '2x1', en: '2x1' },
+    combo: { es: 'Combo', en: 'Combo' },
+    cortesia: { es: 'Cortesía', en: 'Complimentary' },
+    temporada: { es: 'Temporada', en: 'Seasonal' },
+};
+
+const CouponCard: React.FC<{ coupon: CombinedCouponItem; business: any }> = ({ coupon, business }) => {
     const { language } = useAppContext();
     const t = (es: string, en: string) => (language === 'es' ? es : en);
     const [redeeming, setRedeeming] = useState(false);
 
     const isExpiringSoon = () => {
+        if (!coupon.expiryDate) return false;
         const expiry = new Date(coupon.expiryDate);
+        if (Number.isNaN(expiry.getTime())) return false;
         const now = new Date();
         const diff = expiry.getTime() - now.getTime();
         const days = diff / (1000 * 3600 * 24);
-        return days > 0 && days < 30;
+        return days >= 0 && days < 30;
     };
 
     const handleRedeemClick = async () => {
@@ -29,7 +52,11 @@ const CouponCard: React.FC<{ coupon: any; business: any }> = ({ coupon, business
 
         const voucherCode = generateVoucherCode();
         const fallbackName = (business?.name || 'Negocio').trim();
-        const rawBusinessId = business?.id ? String(business.id).trim() : '';
+        const rawBusinessId = business?.supabaseId
+            ? String(business.supabaseId).trim()
+            : business?.id
+            ? String(business.id).trim()
+            : '';
         let resolvedBusinessId: string | null =
             rawBusinessId && UUID_REGEX.test(rawBusinessId) ? rawBusinessId : null;
         let resolvedBusinessName = fallbackName;
@@ -38,7 +65,6 @@ const CouponCard: React.FC<{ coupon: any; business: any }> = ({ coupon, business
 
         try {
             if (supabase) {
-                // Resuelve el registro oficial en public.businesses
                 if (resolvedBusinessId) {
                     const { data: byId } = await supabase
                         .from('businesses')
@@ -64,7 +90,6 @@ const CouponCard: React.FC<{ coupon: any; business: any }> = ({ coupon, business
                     }
                 }
 
-                // 1. Registra el clic en promociones con business_id y business_name limpios
                 const { error: clickError } = await supabase.from('clicks_log').insert([
                     {
                         business_id: resolvedBusinessId,
@@ -74,7 +99,6 @@ const CouponCard: React.FC<{ coupon: any; business: any }> = ({ coupon, business
                 ]);
                 if (clickError) console.error('Error en clicks_log (cupón):', clickError);
 
-                // 2. Emite el voucher vinculado al negocio oficial
                 const { error: voucherError } = await supabase.from('vouchers_issued').insert([
                     {
                         business_id: resolvedBusinessId,
@@ -91,16 +115,25 @@ const CouponCard: React.FC<{ coupon: any; business: any }> = ({ coupon, business
             setRedeeming(false);
         }
 
-        // 3. Mantiene exactamente tu flujo actual de WhatsApp
         const numeroWhatsApp = '51944841455';
+        const promoTag = coupon.discountLabel ? ` [${coupon.discountLabel}]` : '';
         const mensaje = encodeURIComponent(
             t(
-                `Hola Arkaiko, quiero canjear el cupón: ${coupon.title} (${voucherCode}) en ${resolvedBusinessName} - Huaraz Explorer.`,
-                `Hi Arkáiko, I want to redeem the coupon: ${coupon.title} (${voucherCode}) at ${resolvedBusinessName} - Huaraz Explorer.`
+                `Hola Arkaiko, quiero canjear el cupón: ${coupon.title}${promoTag} (${voucherCode}) en ${resolvedBusinessName} - Huaraz Explorer.`,
+                `Hi Arkáiko, I want to redeem the coupon: ${coupon.title}${promoTag} (${voucherCode}) at ${resolvedBusinessName} - Huaraz Explorer.`
             )
         );
         window.open(`https://wa.me/${numeroWhatsApp}?text=${mensaje}`, '_blank');
     };
+
+    const cardImage =
+        coupon.flyerUrl ||
+        business?.photos?.[0] ||
+        business?.imagen_url ||
+        business?.logo_url ||
+        '';
+
+    const promoTypeInfo = coupon.promoType ? PROMO_TYPE_LABELS[coupon.promoType] : null;
 
     return (
         <div className="relative group animate-fadeIn">
@@ -108,35 +141,80 @@ const CouponCard: React.FC<{ coupon: any; business: any }> = ({ coupon, business
 
             <div className="relative flex flex-col md:flex-row bg-white rounded-[2.5rem] shadow-[0_15px_50px_rgba(0,0,0,0.05)] overflow-hidden border border-slate-100 transition-all hover:border-[#00D4FF]/50 group-hover:scale-[1.01]">
                 <div className="w-full md:w-2/3 p-8 flex flex-col sm:flex-row gap-8 items-center sm:items-start text-center sm:text-left">
-                    <div className="relative w-32 h-32 shrink-0 rounded-3xl overflow-hidden border-2 border-slate-100 group-hover:border-[#00D4FF]/40 transition-all duration-500 shadow-inner">
-                        <img
-                            src={business.photos?.[0]}
-                            className="w-full h-full object-cover transition-all"
-                            alt={business.name}
-                        />
+                    <div className="relative w-32 h-32 shrink-0 rounded-3xl overflow-hidden border-2 border-slate-100 group-hover:border-[#00D4FF]/40 transition-all duration-500 shadow-inner bg-slate-100">
+                        {cardImage ? (
+                            <img
+                                src={cardImage}
+                                className="w-full h-full object-cover transition-all"
+                                alt={business?.name || coupon.title}
+                            />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center text-slate-300">
+                                <i className="fas fa-tag text-3xl"></i>
+                            </div>
+                        )}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
+                        {coupon.discountLabel && (
+                            <span className="absolute bottom-2 left-2 right-2 bg-[#00D4FF] text-white text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg text-center shadow">
+                                {coupon.discountLabel}
+                            </span>
+                        )}
                     </div>
 
                     <div className="space-y-4 min-w-0">
-                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3">
-                            <Link
-                                to={`/business/${business.id}`}
-                                className="text-[10px] font-black text-[#00D4FF] uppercase tracking-[0.4em] hover:drop-shadow-[0_0_5px_rgba(0,212,255,0.5)] transition-all"
-                            >
-                                {business.name}
-                            </Link>
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                            {business?.id ? (
+                                <Link
+                                    to={`/business/${business.id}`}
+                                    className="text-[10px] font-black text-[#00D4FF] uppercase tracking-[0.4em] hover:drop-shadow-[0_0_5px_rgba(0,212,255,0.5)] transition-all"
+                                >
+                                    {business.name}
+                                </Link>
+                            ) : (
+                                <span className="text-[10px] font-black text-[#00D4FF] uppercase tracking-[0.4em]">
+                                    {business?.name || 'Socio Huaraz Explorer'}
+                                </span>
+                            )}
+
+                            {promoTypeInfo && (
+                                <span className="bg-[#00D4FF]/10 text-[#00D4FF] text-[9px] px-3 py-1 rounded-full font-black uppercase tracking-widest border border-[#00D4FF]/20">
+                                    {t(promoTypeInfo.es, promoTypeInfo.en)}
+                                </span>
+                            )}
+
                             {isExpiringSoon() && (
                                 <span className="bg-red-500 text-white text-[8px] px-3 py-1 rounded-full font-black animate-pulse uppercase tracking-widest border border-red-400">
                                     {t('Vence pronto', 'Expires soon')}
                                 </span>
                             )}
                         </div>
+
                         <h3 className="text-3xl font-black text-slate-900 uppercase italic tracking-tighter leading-none group-hover:text-[#00D4FF] transition-colors">
                             {coupon.title}
                         </h3>
-                        <p className="text-slate-500 text-sm font-medium leading-relaxed max-w-md">
-                            {coupon.description}
-                        </p>
+
+                        {coupon.description && (
+                            <p className="text-slate-500 text-sm font-medium leading-relaxed max-w-md">
+                                {coupon.description}
+                            </p>
+                        )}
+
+                        {(coupon.terms || coupon.expiryDate) && (
+                            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 pt-1 text-[11px] font-bold text-slate-400">
+                                {coupon.expiryDate && (
+                                    <span>
+                                        <i className="far fa-calendar-check mr-1.5 text-[#00D4FF]"></i>
+                                        {t('Válido hasta', 'Valid until')}: {coupon.expiryDate}
+                                    </span>
+                                )}
+                                {coupon.terms && (
+                                    <span>
+                                        <i className="fas fa-circle-info mr-1.5 text-slate-300"></i>
+                                        {coupon.terms}
+                                    </span>
+                                )}
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -151,12 +229,16 @@ const CouponCard: React.FC<{ coupon: any; business: any }> = ({ coupon, business
 
                     <div className="w-full mb-6">
                         <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3">
-                            {t('Beneficio Bloqueado', 'Locked Benefit')}
+                            {coupon.discountLabel
+                                ? t('Beneficio Disponible', 'Available Benefit')
+                                : t('Beneficio Bloqueado', 'Locked Benefit')}
                         </p>
-                        <div className="bg-white border-2 border-dashed border-[#00D4FF]/40 p-5 rounded-2xl text-slate-400 font-bold text-sm shadow-sm relative overflow-hidden">
+                        <div className="bg-white border-2 border-dashed border-[#00D4FF]/40 p-5 rounded-2xl text-slate-500 font-bold text-sm shadow-sm relative overflow-hidden">
                             <span className="relative z-10 flex items-center justify-center gap-2">
                                 <i className="fas fa-lock text-[#00D4FF]"></i>{' '}
-                                {t('Desbloquea con Arkáiko', 'Unlock with Arkáiko')}
+                                {coupon.discountLabel
+                                    ? `${coupon.discountLabel} · ${t('Canjea con Arkáiko', 'Redeem with Arkáiko')}`
+                                    : t('Desbloquea con Arkáiko', 'Unlock with Arkáiko')}
                             </span>
                             <div className="absolute inset-0 bg-[#00D4FF]/5"></div>
                         </div>
@@ -186,6 +268,130 @@ const CouponCard: React.FC<{ coupon: any; business: any }> = ({ coupon, business
 const CouponsPage: React.FC = () => {
     const { coupons, businesses, language } = useAppContext();
     const t = (es: string, en: string) => (language === 'es' ? es : en);
+
+    const [merchantPromotions, setMerchantPromotions] = useState<CombinedCouponItem[]>([]);
+    const [dbBusinessesMap, setDbBusinessesMap] = useState<Record<string, any>>({});
+    const [loadingPromos, setLoadingPromos] = useState(true);
+
+    useEffect(() => {
+        let active = true;
+
+        const loadMerchantPromotions = async () => {
+            const supabase = getSupabase();
+            if (!supabase) {
+                if (active) setLoadingPromos(false);
+                return;
+            }
+
+            try {
+                const { data, error } = await supabase
+                    .from('business_promotions')
+                    .select('*')
+                    .eq('is_active', true)
+                    .order('created_at', { ascending: false });
+
+                if (!active) return;
+
+                if (error || !Array.isArray(data)) {
+                    setLoadingPromos(false);
+                    return;
+                }
+
+                const todayStr = new Date().toISOString().slice(0, 10);
+                const validRows = data.filter((row: any) => {
+                    if (!row.valid_until) return true;
+                    return String(row.valid_until).slice(0, 10) >= todayStr;
+                });
+
+                const mapped: CombinedCouponItem[] = validRows.map((row: any) => ({
+                    id: String(row.id),
+                    businessId: String(row.business_id || ''),
+                    title: row.title || '',
+                    description: row.description || '',
+                    expiryDate: row.valid_until || undefined,
+                    promoType: row.promo_type || 'descuento',
+                    discountLabel: row.discount_label || undefined,
+                    terms: row.terms || undefined,
+                    flyerUrl: row.flyer_url || undefined,
+                    isMerchantPromo: true,
+                }));
+
+                setMerchantPromotions(mapped);
+
+                // Resuelve datos de negocios que puedan no estar en el catálogo local de AppContext
+                const missingUuidIds = Array.from(
+                    new Set(
+                        mapped
+                            .map((m) => m.businessId)
+                            .filter(
+                                (id) =>
+                                    UUID_REGEX.test(id) &&
+                                    !businesses.some(
+                                        (b: any) =>
+                                            String(b.id) === id || String(b.supabaseId || '') === id
+                                    )
+                            )
+                    )
+                );
+
+                if (missingUuidIds.length > 0) {
+                    const { data: extraBusinesses } = await supabase
+                        .from('businesses')
+                        .select('id, name, imagen_url, logo_url, gallery_urls')
+                        .in('id', missingUuidIds);
+
+                    if (active && Array.isArray(extraBusinesses)) {
+                        const extraMap: Record<string, any> = {};
+                        for (const biz of extraBusinesses) {
+                            const photos = [
+                                biz.imagen_url,
+                                ...(Array.isArray(biz.gallery_urls) ? biz.gallery_urls : []),
+                                biz.logo_url,
+                            ].filter(Boolean);
+                            extraMap[String(biz.id)] = {
+                                id: String(biz.id),
+                                supabaseId: String(biz.id),
+                                name: biz.name || 'Socio Huaraz Explorer',
+                                photos,
+                                imagen_url: biz.imagen_url,
+                                logo_url: biz.logo_url,
+                            };
+                        }
+                        setDbBusinessesMap(extraMap);
+                    }
+                }
+            } finally {
+                if (active) setLoadingPromos(false);
+            }
+        };
+
+        void loadMerchantPromotions();
+
+        return () => {
+            active = false;
+        };
+    }, [businesses]);
+
+    const allCoupons = useMemo<CombinedCouponItem[]>(() => {
+        const staticCoupons: CombinedCouponItem[] = (coupons || []).map((c: any) => ({
+            id: String(c.id),
+            businessId: String(c.businessId),
+            title: c.title,
+            description: c.description,
+            expiryDate: c.expiryDate,
+        }));
+        return [...merchantPromotions, ...staticCoupons];
+    }, [merchantPromotions, coupons]);
+
+    const resolveBusinessForCoupon = (businessId: string) => {
+        const localMatch = businesses.find(
+            (b: any) =>
+                String(b.id) === businessId || String(b.supabaseId || '') === businessId
+        );
+        if (localMatch) return localMatch;
+        if (dbBusinessesMap[businessId]) return dbBusinessesMap[businessId];
+        return null;
+    };
 
     return (
         <div className="min-h-screen bg-[#F8FAFC] pb-40 font-['Plus_Jakarta_Sans']">
@@ -226,22 +432,33 @@ const CouponsPage: React.FC = () => {
             </div>
 
             <div className="container mx-auto px-8 max-w-5xl -mt-24 relative z-20">
-                {coupons.length > 0 ? (
+                {allCoupons.length > 0 ? (
                     <div className="flex flex-col gap-10">
-                        {coupons.map((coupon) => {
-                            const business = businesses.find((b) => b.id === coupon.businessId);
-                            if (!business) return null;
-                            return <CouponCard key={coupon.id} coupon={coupon} business={business} />;
+                        {allCoupons.map((coupon) => {
+                            const business = resolveBusinessForCoupon(coupon.businessId);
+                            if (!business && !coupon.isMerchantPromo) return null;
+                            return (
+                                <CouponCard
+                                    key={coupon.id}
+                                    coupon={coupon}
+                                    business={
+                                        business || {
+                                            id: coupon.businessId,
+                                            name: t('Socio Huaraz Explorer', 'Huaraz Explorer Partner'),
+                                            photos: coupon.flyerUrl ? [coupon.flyerUrl] : [],
+                                        }
+                                    }
+                                />
+                            );
                         })}
                     </div>
                 ) : (
                     <div className="py-48 text-center bg-white rounded-[4rem] shadow-xl border-2 border-dashed border-slate-100">
                         <i className="fas fa-ticket-alt text-slate-100 text-8xl mb-8"></i>
                         <p className="text-slate-300 font-black uppercase tracking-[0.4em] text-xs">
-                            {t(
-                                'Cargando nuevas ofertas para ti...',
-                                'Loading new offers for you...'
-                            )}
+                            {loadingPromos
+                                ? t('Cargando nuevas ofertas para ti...', 'Loading new offers for you...')
+                                : t('Aún no hay promociones activas', 'No active promotions yet')}
                         </p>
                     </div>
                 )}
