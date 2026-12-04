@@ -86,6 +86,78 @@ const JobBoard: React.FC = () => {
           if (!row.expires_at) return true;
           return String(row.expires_at).slice(0, 10) >= todayStr;
         });
+        // Consultar siempre whatsapp_number y name de public.businesses para los negocios con vacantes activas
+      const jobBusinessIds = Array.from(
+        new Set(
+          validRows
+            .map((r: any) => String(r.business_id || '').trim())
+            .filter((id) => Boolean(id))
+        )
+      );
+
+      const dbBizById: Record<string, any> = {};
+      if (jobBusinessIds.length > 0) {
+        const uuidIds = jobBusinessIds.filter((id) => UUID_REGEX.test(id));
+        if (uuidIds.length > 0) {
+          const { data: dbBusinesses } = await supabase
+            .from('businesses')
+            .select('id, name, whatsapp_number, location, logo_url, imagen_url')
+            .in('id', uuidIds);
+
+          if (Array.isArray(dbBusinesses)) {
+            for (const biz of dbBusinesses) {
+              dbBizById[String(biz.id)] = biz;
+            }
+          }
+        }
+      }
+
+      if (!active) return;
+
+      const mapped: CombinedJobOffer[] = validRows.map((row: any) => {
+        const bizId = String(row.business_id || '').trim();
+        const dbBiz = dbBizById[bizId];
+        const localBiz = businesses.find(
+          (b: any) => String(b.id) === bizId || String(b.supabaseId || '') === bizId
+        );
+
+        const bizName = dbBiz?.name || localBiz?.name || 'Socio Huaraz Explorer';
+        const bizLogo =
+          cleanImageUrl(dbBiz?.logo_url) ||
+          cleanImageUrl(localBiz?.logo_url) ||
+          cleanImageUrl(localBiz?.photos?.[0]) ||
+          cleanImageUrl(dbBiz?.imagen_url) ||
+          cleanImageUrl(localBiz?.imagen_url);
+
+        const businessWhatsapp =
+          (dbBiz?.whatsapp_number || '').trim() ||
+          (localBiz?.whatsapp_number || '').trim() ||
+          (localBiz?.whatsapp || '').trim() ||
+          '';
+
+        const finalContact =
+          (row.contact_info || '').trim() ||
+          businessWhatsapp ||
+          '51944841455';
+
+        return {
+          id: String(row.id),
+          businessId: dbBiz?.id ? String(dbBiz.id) : localBiz?.id ? String(localBiz.id) : bizId || undefined,
+          businessName: bizName,
+          businessLogo: bizLogo,
+          title: row.title || '',
+          description: row.description || 'Oportunidad laboral en Huaraz Explorer.',
+          salary: row.salary_info || 'A tratar',
+          whatsappContact: finalContact,
+          jobType: row.job_type || 'tiempo_completo',
+          scheduleInfo: row.schedule_info || undefined,
+          locationDetail:
+            row.location_detail || dbBiz?.location || localBiz?.location || localBiz?.address || undefined,
+          requirements: row.requirements || undefined,
+          expiresAt: row.expires_at || undefined,
+          isMerchantJob: true,
+        };
+      });
 
         const missingUuidIds = Array.from(
           new Set(
