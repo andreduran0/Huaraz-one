@@ -1,6 +1,19 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { getSupabase } from '../services/supabase';
 import { useAppContext } from '../context/AppContext';
+export interface MerchantJobItem {
+  id: string;
+  title: string;
+  job_type: 'tiempo_completo' | 'medio_tiempo' | 'temporal' | 'practicas' | 'freelance';
+  salary_info?: string;
+  schedule_info?: string;
+  location_detail?: string;
+  description?: string;
+  requirements?: string;
+  contact_info?: string;
+  expires_at?: string;
+  is_active: boolean;
+}
 export interface MerchantPromotionItem {
   id: string;
   title: string;
@@ -28,6 +41,7 @@ export interface EditableMerchantBusiness {
   id: string;
   name: string;
   promotions?: MerchantPromotionItem[];
+  jobs?: MerchantJobItem[];
   category: string | null;
   city: string | null;
   location: string | null;
@@ -258,6 +272,19 @@ export const MerchantProfileEditor: React.FC<MerchantProfileEditorProps> = ({
   const [newPromoDescription, setNewPromoDescription] = useState('');
   const [newPromoTerms, setNewPromoTerms] = useState('');
   const [editingPromotionId, setEditingPromotionId] = useState<string | null>(null);
+  const [jobs, setJobs] = useState<MerchantJobItem[]>(
+    Array.isArray((business as any).jobs) ? (business as any).jobs : []
+  );
+  const [newJobTitle, setNewJobTitle] = useState('');
+  const [newJobType, setNewJobType] = useState<MerchantJobItem['job_type']>('tiempo_completo');
+  const [newJobSalary, setNewJobSalary] = useState('');
+  const [newJobSchedule, setNewJobSchedule] = useState('');
+  const [newJobLocation, setNewJobLocation] = useState('');
+  const [newJobDescription, setNewJobDescription] = useState('');
+  const [newJobRequirements, setNewJobRequirements] = useState('');
+  const [newJobContact, setNewJobContact] = useState('');
+  const [newJobExpiresAt, setNewJobExpiresAt] = useState('');
+  const [editingJobId, setEditingJobId] = useState<string | null>(null);
 
   const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
   const [coverUrl, setCoverUrl] = useState(
@@ -312,33 +339,37 @@ useEffect(() => {
     const supabase = getSupabase();
     if (!supabase || !business.id) return;
 
-    setEditingPromotionId(null);
-    setNewPromoTitle('');
-    setNewPromoType('descuento');
-    setNewPromoDiscountLabel('');
-    setNewPromoValidUntil('');
-    setNewPromoFlyer('');
-    setNewPromoDescription('');
-    setNewPromoTerms('');
+    setEditingJobId(null);
+    setNewJobTitle('');
+    setNewJobType('tiempo_completo');
+    setNewJobSalary('');
+    setNewJobSchedule('');
+    setNewJobLocation('');
+    setNewJobDescription('');
+    setNewJobRequirements('');
+    setNewJobContact('');
+    setNewJobExpiresAt('');
 
     (async () => {
       const { data, error } = await supabase
-        .from('business_promotions')
+        .from('business_jobs')
         .select('*')
         .eq('business_id', business.id)
         .order('created_at', { ascending: false });
 
       if (!cancelled && !error && Array.isArray(data)) {
-        setPromotions(
+        setJobs(
           data.map((row: any) => ({
             id: String(row.id),
             title: row.title || '',
-            promo_type: row.promo_type || 'descuento',
-            discount_label: row.discount_label || undefined,
+            job_type: row.job_type || 'tiempo_completo',
+            salary_info: row.salary_info || undefined,
+            schedule_info: row.schedule_info || undefined,
+            location_detail: row.location_detail || undefined,
             description: row.description || undefined,
-            terms: row.terms || undefined,
-            valid_until: row.valid_until || undefined,
-            flyer_url: row.flyer_url || undefined,
+            requirements: row.requirements || undefined,
+            contact_info: row.contact_info || undefined,
+            expires_at: row.expires_at || undefined,
             is_active: row.is_active ?? true,
           }))
         );
@@ -750,6 +781,88 @@ useEffect(() => {
       resetPromotionForm();
     }
   };
+  const resetJobForm = () => {
+    setEditingJobId(null);
+    setNewJobTitle('');
+    setNewJobType('tiempo_completo');
+    setNewJobSalary('');
+    setNewJobSchedule('');
+    setNewJobLocation('');
+    setNewJobDescription('');
+    setNewJobRequirements('');
+    setNewJobContact('');
+    setNewJobExpiresAt('');
+  };
+
+  const handleSaveJobDraft = () => {
+    if (!newJobTitle.trim()) return;
+
+    if (editingJobId) {
+      setJobs((prev) =>
+        prev.map((job) =>
+          job.id === editingJobId
+            ? {
+                ...job,
+                title: newJobTitle.trim(),
+                job_type: newJobType,
+                salary_info: newJobSalary.trim() || undefined,
+                schedule_info: newJobSchedule.trim() || undefined,
+                location_detail: newJobLocation.trim() || undefined,
+                description: newJobDescription.trim() || undefined,
+                requirements: newJobRequirements.trim() || undefined,
+                contact_info: newJobContact.trim() || undefined,
+                expires_at: newJobExpiresAt || undefined,
+              }
+            : job
+        )
+      );
+      resetJobForm();
+      return;
+    }
+
+    const created: MerchantJobItem = {
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      title: newJobTitle.trim(),
+      job_type: newJobType,
+      salary_info: newJobSalary.trim() || undefined,
+      schedule_info: newJobSchedule.trim() || undefined,
+      location_detail: newJobLocation.trim() || undefined,
+      description: newJobDescription.trim() || undefined,
+      requirements: newJobRequirements.trim() || undefined,
+      contact_info: newJobContact.trim() || undefined,
+      expires_at: newJobExpiresAt || undefined,
+      is_active: true,
+    };
+
+    setJobs((prev) => [created, ...prev]);
+    resetJobForm();
+  };
+
+  const handleEditJob = (job: MerchantJobItem) => {
+    setEditingJobId(job.id);
+    setNewJobTitle(job.title);
+    setNewJobType(job.job_type);
+    setNewJobSalary(job.salary_info || '');
+    setNewJobSchedule(job.schedule_info || '');
+    setNewJobLocation(job.location_detail || '');
+    setNewJobDescription(job.description || '');
+    setNewJobRequirements(job.requirements || '');
+    setNewJobContact(job.contact_info || '');
+    setNewJobExpiresAt(job.expires_at || '');
+  };
+
+  const handleToggleJobActive = (id: string) => {
+    setJobs((prev) =>
+      prev.map((job) => (job.id === id ? { ...job, is_active: !job.is_active } : job))
+    );
+  };
+
+  const handleDeleteJob = (id: string) => {
+    setJobs((prev) => prev.filter((job) => job.id !== id));
+    if (editingJobId === id) {
+      resetJobForm();
+    }
+  };
 
   const illustratedMarkerPercent = useMemo(() => {
     const latNum = parseCoordNumber(illustratedLat);
@@ -916,6 +1029,51 @@ useEffect(() => {
             .upsert(normalizedPromotions, { onConflict: 'id' });
 
           if (upsertPromoError) throw upsertPromoError;
+        }
+        const currentJobIds = jobs.map((jb) => jb.id).filter(Boolean);
+        const { data: existingJobRows, error: fetchExistingJobError } = await supabase
+          .from('business_jobs')
+          .select('id')
+          .eq('business_id', business.id);
+
+        if (fetchExistingJobError) throw fetchExistingJobError;
+
+        const existingJobIds = (existingJobRows || []).map((row: any) => String(row.id));
+        const jobIdsToDelete = existingJobIds.filter((id) => !currentJobIds.includes(id));
+
+        if (jobIdsToDelete.length > 0) {
+          const { error: deleteJobError } = await supabase
+            .from('business_jobs')
+            .delete()
+            .in('id', jobIdsToDelete);
+
+          if (deleteJobError) throw deleteJobError;
+        }
+
+        const normalizedJobs = jobs
+          .filter((jb) => jb.title.trim())
+          .map((jb) => ({
+            id: jb.id,
+            business_id: business.id,
+            title: jb.title.trim(),
+            job_type: jb.job_type,
+            salary_info: jb.salary_info?.trim() || null,
+            schedule_info: jb.schedule_info?.trim() || null,
+            location_detail: jb.location_detail?.trim() || null,
+            description: jb.description?.trim() || null,
+            requirements: jb.requirements?.trim() || null,
+            contact_info: jb.contact_info?.trim() || null,
+            expires_at: jb.expires_at || null,
+            is_active: jb.is_active,
+            updated_at: new Date().toISOString(),
+          }));
+
+        if (normalizedJobs.length > 0) {
+          const { error: upsertJobError } = await supabase
+            .from('business_jobs')
+            .upsert(normalizedJobs, { onConflict: 'id' });
+
+          if (upsertJobError) throw upsertJobError;
         }
 
         const savedDbGallery = Array.isArray(updatedRow.gallery_urls)
@@ -2000,6 +2158,244 @@ useEffect(() => {
                   <button
                     type="button"
                     onClick={() => handleDeletePromotion(promo.id)}
+                    className="px-2.5 py-1.5 rounded-lg border border-red-200 hover:bg-red-50 text-[11px] font-bold text-red-600"
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      {/* TARJETA 8: BOLSA DE TRABAJO DEL NEGOCIO */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+              8. Bolsa de Trabajo y Vacantes
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Publica puestos disponibles en tu negocio (mozo, recepcionista, guía, cocinero, prácticas, etc.).
+            </p>
+          </div>
+          <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+            {jobs.length} {jobs.length === 1 ? 'vacante' : 'vacantes'}
+          </span>
+        </div>
+
+        <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/50">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="space-y-1 sm:col-span-2 lg:col-span-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                Puesto o cargo *
+              </label>
+              <input
+                type="text"
+                value={newJobTitle}
+                onChange={(e) => setNewJobTitle(e.target.value)}
+                placeholder="Ej. Barista / Recepcionista Bilingüe"
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">Modalidad / Jornada</label>
+              <select
+                value={newJobType}
+                onChange={(e) => setNewJobType(e.target.value as MerchantJobItem['job_type'])}
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              >
+                <option value="tiempo_completo">Tiempo completo</option>
+                <option value="medio_tiempo">Medio tiempo (Part-time)</option>
+                <option value="temporal">Temporal / Temporada alta</option>
+                <option value="practicas">Prácticas / Pasantía</option>
+                <option value="freelance">Por servicios / Freelance</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                Remuneración / Pago (opcional)
+              </label>
+              <input
+                type="text"
+                value={newJobSalary}
+                onChange={(e) => setNewJobSalary(e.target.value)}
+                placeholder="Ej. S/ 1,300 + propinas, A tratar"
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                Horario / Turno (opcional)
+              </label>
+              <input
+                type="text"
+                value={newJobSchedule}
+                onChange={(e) => setNewJobSchedule(e.target.value)}
+                placeholder="Ej. Lun a Sáb 8:00 am - 4:00 pm"
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                Zona / Sede (opcional)
+              </label>
+              <input
+                type="text"
+                value={newJobLocation}
+                onChange={(e) => setNewJobLocation(e.target.value)}
+                placeholder="Ej. Centro de Huaraz / Av. Luzuriaga"
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                WhatsApp o correo de postulación (opcional)
+              </label>
+              <input
+                type="text"
+                value={newJobContact}
+                onChange={(e) => setNewJobContact(e.target.value)}
+                placeholder="Ej. 944841455 o rrhh@minegocio.com"
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                Postulaciones hasta (opcional)
+              </label>
+              <input
+                type="date"
+                value={newJobExpiresAt}
+                onChange={(e) => setNewJobExpiresAt(e.target.value)}
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                Funciones y descripción del puesto
+              </label>
+              <textarea
+                rows={2}
+                value={newJobDescription}
+                onChange={(e) => setNewJobDescription(e.target.value)}
+                placeholder="Describe las tareas principales, ambiente laboral y beneficios..."
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-700">
+                Requisitos (opcional)
+              </label>
+              <textarea
+                rows={2}
+                value={newJobRequirements}
+                onChange={(e) => setNewJobRequirements(e.target.value)}
+                placeholder="Ej. Experiencia mínima 6 meses, inglés básico, disponibilidad inmediata..."
+                className="w-full bg-white border border-slate-300 focus:border-slate-900 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {editingJobId && (
+              <button
+                type="button"
+                onClick={resetJobForm}
+                className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700"
+              >
+                Cancelar edición
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleSaveJobDraft}
+              disabled={!newJobTitle.trim()}
+              className="bg-[#2A4D69] hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors inline-flex items-center gap-1.5"
+            >
+              <i className={`fas ${editingJobId ? 'fa-check' : 'fa-briefcase'}`}></i>
+              <span>{editingJobId ? 'Actualizar vacante' : 'Agregar vacante'}</span>
+            </button>
+          </div>
+        </div>
+
+        {jobs.length === 0 ? (
+          <div className="text-center py-6 border border-dashed border-slate-200 rounded-xl text-xs text-slate-400">
+            Aún no has publicado vacantes laborales para este negocio.
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {jobs.map((job) => (
+              <div
+                key={job.id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-white"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-extrabold text-slate-900">{job.title}</span>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-blue-50 text-[#2A4D69] border border-blue-200">
+                      {job.job_type.replace('_', ' ')}
+                    </span>
+                    {job.salary_info && (
+                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        {job.salary_info}
+                      </span>
+                    )}
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                        job.is_active
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-slate-100 text-slate-500 border border-slate-200'
+                      }`}
+                    >
+                      {job.is_active ? 'Activa' : 'Pausada'}
+                    </span>
+                  </div>
+                  {(job.schedule_info || job.location_detail || job.expires_at) && (
+                    <p className="text-[11px] text-slate-500">
+                      {job.schedule_info && <span><i className="far fa-clock mr-1 text-[#2A4D69]"></i>{job.schedule_info}</span>}
+                      {job.location_detail && <span className="ml-2.5"><i className="fas fa-location-dot mr-1 text-[#2A4D69]"></i>{job.location_detail}</span>}
+                      {job.expires_at && <span className="ml-2.5">· Hasta: {job.expires_at}</span>}
+                    </p>
+                  )}
+                  {job.description && (
+                    <p className="text-xs text-slate-600 line-clamp-2">{job.description}</p>
+                  )}
+                  {job.requirements && (
+                    <p className="text-[11px] text-slate-400 line-clamp-1">
+                      Requisitos: {job.requirements}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleJobActive(job.id)}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-slate-700"
+                  >
+                    {job.is_active ? 'Pausar' : 'Activar'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleEditJob(job)}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-[#2A4D69]"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteJob(job.id)}
                     className="px-2.5 py-1.5 rounded-lg border border-red-200 hover:bg-red-50 text-[11px] font-bold text-red-600"
                   >
                     Eliminar
