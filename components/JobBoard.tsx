@@ -86,28 +86,25 @@ const JobBoard: React.FC = () => {
           if (!row.expires_at) return true;
           return String(row.expires_at).slice(0, 10) >= todayStr;
         });
- // Consultar siempre whatsapp_number y name de public.businesses para los negocios con vacantes activas
-        const jobBusinessIds = Array.from(
+
+        const uuidIds = Array.from(
           new Set(
             validRows
               .map((r: any) => String(r.business_id || '').trim())
-              .filter((id) => Boolean(id))
+              .filter((id) => UUID_REGEX.test(id))
           )
         );
 
         const dbBizById: Record<string, any> = {};
-        if (jobBusinessIds.length > 0) {
-          const uuidIds = jobBusinessIds.filter((id) => UUID_REGEX.test(id));
-          if (uuidIds.length > 0) {
-            const { data: dbBusinesses } = await supabase
-              .from('businesses')
-              .select('id, name, whatsapp_number, location, logo_url, imagen_url')
-              .in('id', uuidIds);
+        if (uuidIds.length > 0) {
+          const { data: dbBusinesses } = await supabase
+            .from('businesses')
+            .select('id, name, whatsapp, whatsapp_number, phone, location, logo_url, imagen_url')
+            .in('id', uuidIds);
 
-            if (Array.isArray(dbBusinesses)) {
-              for (const biz of dbBusinesses) {
-                dbBizById[String(biz.id)] = biz;
-              }
+          if (Array.isArray(dbBusinesses)) {
+            for (const biz of dbBusinesses) {
+              dbBizById[String(biz.id)] = biz;
             }
           }
         }
@@ -117,11 +114,14 @@ const JobBoard: React.FC = () => {
         const mapped: CombinedJobOffer[] = validRows.map((row: any) => {
           const bizId = String(row.business_id || '').trim();
           const dbBiz = dbBizById[bizId];
-          const localBiz = businesses.find(
-            (b: any) => String(b.id) === bizId || String(b.supabaseId || '') === bizId
-          );
+          const localBiz = Array.isArray(businesses)
+            ? businesses.find(
+                (b: any) => String(b.id) === bizId || String(b.supabaseId || '') === bizId
+              )
+            : undefined;
 
-          const bizName = dbBiz?.name || localBiz?.name || 'Socio Huaraz Explorer';
+          const resolvedBiz = dbBiz || localBiz;
+          const bizName = resolvedBiz?.name || 'Socio Huaraz Explorer';
           const bizLogo =
             cleanImageUrl(dbBiz?.logo_url) ||
             cleanImageUrl(localBiz?.logo_url) ||
@@ -130,13 +130,13 @@ const JobBoard: React.FC = () => {
             cleanImageUrl(localBiz?.imagen_url);
 
           const businessWhatsapp =
-            (dbBiz?.whatsapp_number || '').trim() ||
-            (localBiz?.whatsapp_number || '').trim() ||
-            (localBiz?.whatsapp || '').trim() ||
+            String(resolvedBiz?.whatsapp_number || '').trim() ||
+            String(resolvedBiz?.whatsapp || '').trim() ||
+            String(resolvedBiz?.phone || '').trim() ||
             '';
 
           const finalContact =
-            (row.contact_info || '').trim() ||
+            String(row.contact_info || '').trim() ||
             businessWhatsapp ||
             '51944841455';
 
@@ -157,9 +157,8 @@ const JobBoard: React.FC = () => {
             scheduleInfo: row.schedule_info || undefined,
             locationDetail:
               row.location_detail ||
-              dbBiz?.location ||
-              localBiz?.location ||
-              localBiz?.address ||
+              resolvedBiz?.location ||
+              resolvedBiz?.address ||
               undefined,
             requirements: row.requirements || undefined,
             expiresAt: row.expires_at || undefined,
@@ -167,78 +166,11 @@ const JobBoard: React.FC = () => {
           };
         });
 
-        setMerchantJobs(mapped);
-
-        const missingUuidIds = Array.from(
-          new Set(
-            validRows
-              .map((r: any) => String(r.business_id || ''))
-              .filter(
-                (id) =>
-                  UUID_REGEX.test(id) &&
-                  !businesses.some(
-                    (b: any) => String(b.id) === id || String(b.supabaseId || '') === id
-                  )
-              )
-          )
-        );
-
-        const extraBizMap: Record<string, any> = {};
-        if (missingUuidIds.length > 0) {
-          const { data: extraBusinesses } = await supabase
-            .from('businesses')
-            .select('id, name, whatsapp, whatsapp_number, phone, location, logo_url, imagen_url')
-            .in('id', missingUuidIds);
-
-          if (Array.isArray(extraBusinesses)) {
-            for (const biz of extraBusinesses) {
-              extraBizMap[String(biz.id)] = biz;
-            }
-          }
+        if (active) {
+          setMerchantJobs(mapped);
         }
-
-        if (!active) return;
-
-        const mapped: CombinedJobOffer[] = validRows.map((row: any) => {
-          const bizId = String(row.business_id || '');
-          const localBiz = businesses.find(
-            (b: any) => String(b.id) === bizId || String(b.supabaseId || '') === bizId
-          );
-          const dbBiz = extraBizMap[bizId];
-          const resolvedBiz = localBiz || dbBiz;
-
-          const bizName = resolvedBiz?.name || 'Socio Huaraz Explorer';
-          const bizLogo =
-            cleanImageUrl(resolvedBiz?.logo_url) ||
-            cleanImageUrl(resolvedBiz?.photos?.[0]) ||
-            cleanImageUrl(resolvedBiz?.imagen_url);
-
-          const fallbackContact =
-            resolvedBiz?.whatsapp_number ||
-            resolvedBiz?.whatsapp ||
-            resolvedBiz?.phone ||
-            '51944841455';
-
-          return {
-            id: String(row.id),
-            businessId: resolvedBiz?.id ? String(resolvedBiz.id) : bizId || undefined,
-            businessName: bizName,
-            businessLogo: bizLogo,
-            title: row.title || '',
-            description: row.description || 'Oportunidad laboral en Huaraz Explorer.',
-            salary: row.salary_info || 'A tratar',
-            whatsappContact: (row.contact_info || '').trim() || String(fallbackContact),
-            jobType: row.job_type || 'tiempo_completo',
-            scheduleInfo: row.schedule_info || undefined,
-            locationDetail:
-              row.location_detail || resolvedBiz?.location || resolvedBiz?.address || undefined,
-            requirements: row.requirements || undefined,
-            expiresAt: row.expires_at || undefined,
-            isMerchantJob: true,
-          };
-        });
-
-        setMerchantJobs(mapped);
+      } catch (err) {
+        console.error('Error cargando vacantes:', err);
       } finally {
         if (active) setLoading(false);
       }
@@ -625,7 +557,7 @@ const JobBoard: React.FC = () => {
       {selectedJobModal && (
         <div
           onClick={() => setSelectedJobModal(null)}
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
