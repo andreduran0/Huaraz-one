@@ -129,17 +129,16 @@ const JobBoard: React.FC = () => {
             cleanImageUrl(dbBiz?.imagen_url) ||
             cleanImageUrl(localBiz?.imagen_url);
 
-          const businessWhatsapp =
-            String(resolvedBiz?.whatsapp_number || '').trim() ||
-            String(resolvedBiz?.whatsapp || '').trim() ||
-            String(resolvedBiz?.phone || '').trim() ||
-            '';
+       const businessWhatsapp =
+          (dbBiz?.whatsapp_number || '').trim() ||
+          (localBiz?.whatsapp_number || '').trim() ||
+          (localBiz?.whatsapp || '').trim() ||
+          '';
 
-          const finalContact =
-            String(row.contact_info || '').trim() ||
-            businessWhatsapp ||
-            '51944841455';
-
+        const finalContact =
+          (row.contact_info || '').trim() ||
+          businessWhatsapp ||
+          '51944841455';
           return {
             id: String(row.id),
             businessId: dbBiz?.id
@@ -485,6 +484,10 @@ const JobBoard: React.FC = () => {
                       Postulaciones hasta: {job.expiresAt}
                     </p>
                   )}
+                  <p className="text-[11px] font-semibold text-slate-400 mb-3">
+  <i className="fab fa-whatsapp mr-1.5 text-emerald-600"></i>
+  Contacto: {job.whatsappContact}
+</p>
 
                   {/* Pie con salario y acciones */}
                   <div className="flex items-center justify-between mt-auto pt-5 border-t border-slate-100 gap-2">
