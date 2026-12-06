@@ -40,6 +40,12 @@ const cleanImageUrl = (raw?: unknown): string | undefined => {
   return str;
 };
 
+const hasValidEmail = (val?: string): boolean =>
+  Boolean(val && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim()));
+
+const hasPhoneDigits = (val?: string): boolean =>
+  Boolean(val && val.replace(/[^0-9]/g, '').length >= 7);
+
 const normalizeWhatsappDigits = (raw?: string): string => {
   if (!raw) return '';
   const digits = raw.replace(/[^0-9]/g, '');
@@ -87,24 +93,28 @@ const JobBoard: React.FC = () => {
           return String(row.expires_at).slice(0, 10) >= todayStr;
         });
 
-        const uuidIds = Array.from(
+        // Consultar siempre whatsapp_number y name de public.businesses para los negocios con vacantes activas
+        const jobBusinessIds = Array.from(
           new Set(
             validRows
               .map((r: any) => String(r.business_id || '').trim())
-              .filter((id) => UUID_REGEX.test(id))
+              .filter((id) => Boolean(id))
           )
         );
 
         const dbBizById: Record<string, any> = {};
-        if (uuidIds.length > 0) {
-          const { data: dbBusinesses } = await supabase
-            .from('businesses')
-            .select('id, name, whatsapp, whatsapp_number, phone, location, logo_url, imagen_url')
-            .in('id', uuidIds);
+        if (jobBusinessIds.length > 0) {
+          const uuidIds = jobBusinessIds.filter((id) => UUID_REGEX.test(id));
+          if (uuidIds.length > 0) {
+            const { data: dbBusinesses } = await supabase
+              .from('businesses')
+              .select('id, name, whatsapp_number, location, logo_url, imagen_url')
+              .in('id', uuidIds);
 
-          if (Array.isArray(dbBusinesses)) {
-            for (const biz of dbBusinesses) {
-              dbBizById[String(biz.id)] = biz;
+            if (Array.isArray(dbBusinesses)) {
+              for (const biz of dbBusinesses) {
+                dbBizById[String(biz.id)] = biz;
+              }
             }
           }
         }
@@ -114,14 +124,11 @@ const JobBoard: React.FC = () => {
         const mapped: CombinedJobOffer[] = validRows.map((row: any) => {
           const bizId = String(row.business_id || '').trim();
           const dbBiz = dbBizById[bizId];
-          const localBiz = Array.isArray(businesses)
-            ? businesses.find(
-                (b: any) => String(b.id) === bizId || String(b.supabaseId || '') === bizId
-              )
-            : undefined;
+          const localBiz = businesses.find(
+            (b: any) => String(b.id) === bizId || String(b.supabaseId || '') === bizId
+          );
 
-          const resolvedBiz = dbBiz || localBiz;
-          const bizName = resolvedBiz?.name || 'Socio Huaraz Explorer';
+          const bizName = dbBiz?.name || localBiz?.name || 'Socio Huaraz Explorer';
           const bizLogo =
             cleanImageUrl(dbBiz?.logo_url) ||
             cleanImageUrl(localBiz?.logo_url) ||
@@ -129,16 +136,18 @@ const JobBoard: React.FC = () => {
             cleanImageUrl(dbBiz?.imagen_url) ||
             cleanImageUrl(localBiz?.imagen_url);
 
-       const businessWhatsapp =
-          (dbBiz?.whatsapp_number || '').trim() ||
-          (localBiz?.whatsapp_number || '').trim() ||
-          (localBiz?.whatsapp || '').trim() ||
-          '';
+          const rawJobContact = String(row.contact_info || '').trim();
+          const bizPhoneClean = String(
+            dbBiz?.whatsapp_number || localBiz?.whatsapp_number || localBiz?.whatsapp || ''
+          ).trim();
 
-        const finalContact =
-          (row.contact_info || '').trim() ||
-          businessWhatsapp ||
-          '51944841455';
+          const finalContact =
+            hasValidEmail(rawJobContact) || hasPhoneDigits(rawJobContact)
+              ? rawJobContact
+              : hasPhoneDigits(bizPhoneClean)
+              ? bizPhoneClean
+              : '51944841455';
+
           return {
             id: String(row.id),
             businessId: dbBiz?.id
@@ -156,8 +165,9 @@ const JobBoard: React.FC = () => {
             scheduleInfo: row.schedule_info || undefined,
             locationDetail:
               row.location_detail ||
-              resolvedBiz?.location ||
-              resolvedBiz?.address ||
+              dbBiz?.location ||
+              localBiz?.location ||
+              localBiz?.address ||
               undefined,
             requirements: row.requirements || undefined,
             expiresAt: row.expires_at || undefined,
@@ -165,11 +175,7 @@ const JobBoard: React.FC = () => {
           };
         });
 
-        if (active) {
-          setMerchantJobs(mapped);
-        }
-      } catch (err) {
-        console.error('Error cargando vacantes:', err);
+        setMerchantJobs(mapped);
       } finally {
         if (active) setLoading(false);
       }
@@ -246,7 +252,7 @@ const JobBoard: React.FC = () => {
 
     setTimeout(() => setApplyingId(null), 600);
 
-    if (rawContact.includes('@')) {
+    if (hasValidEmail(rawContact)) {
       const subject = encodeURIComponent(`Postulación: ${job.title} - ${job.businessName}`);
       window.open(`mailto:${rawContact}?subject=${subject}&body=${message}`, '_blank');
       return;
@@ -479,15 +485,23 @@ const JobBoard: React.FC = () => {
 
                   {/* Vigencia si existe */}
                   {job.expiresAt && (
-                    <p className="text-[11px] font-bold text-slate-400 mb-4">
+                    <p className="text-[11px] font-bold text-slate-400 mb-2">
                       <i className="far fa-calendar-check mr-1.5 text-emerald-600"></i>
                       Postulaciones hasta: {job.expiresAt}
                     </p>
                   )}
+
+                  {/* Contacto directo */}
                   <p className="text-[11px] font-semibold text-slate-400 mb-3">
-  <i className="fab fa-whatsapp mr-1.5 text-emerald-600"></i>
-  Contacto: {job.whatsappContact}
-</p>
+                    <i
+                      className={
+                        hasValidEmail(job.whatsappContact)
+                          ? 'fas fa-envelope mr-1.5 text-emerald-600'
+                          : 'fab fa-whatsapp mr-1.5 text-emerald-600'
+                      }
+                    ></i>
+                    Contacto: {job.whatsappContact}
+                  </p>
 
                   {/* Pie con salario y acciones */}
                   <div className="flex items-center justify-between mt-auto pt-5 border-t border-slate-100 gap-2">
@@ -519,7 +533,7 @@ const JobBoard: React.FC = () => {
                         <span>{applyingId === job.id ? 'Abriendo...' : 'Postular'}</span>
                         <i
                           className={
-                            job.whatsappContact.includes('@')
+                            hasValidEmail(job.whatsappContact)
                               ? 'fas fa-envelope text-sm'
                               : 'fab fa-whatsapp text-base'
                           }
@@ -560,7 +574,7 @@ const JobBoard: React.FC = () => {
       {selectedJobModal && (
         <div
           onClick={() => setSelectedJobModal(null)}
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -631,6 +645,14 @@ const JobBoard: React.FC = () => {
                   </span>
                 </div>
               )}
+              <div className="sm:col-span-2">
+                <span className="text-slate-400 font-bold block uppercase text-[10px]">
+                  Contacto de postulación
+                </span>
+                <span className="text-slate-800 font-bold">
+                  {selectedJobModal.whatsappContact}
+                </span>
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -671,7 +693,7 @@ const JobBoard: React.FC = () => {
                 <span>Postular ahora</span>
                 <i
                   className={
-                    selectedJobModal.whatsappContact.includes('@')
+                    hasValidEmail(selectedJobModal.whatsappContact)
                       ? 'fas fa-envelope'
                       : 'fab fa-whatsapp text-base'
                   }
