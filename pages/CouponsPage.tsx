@@ -10,6 +10,21 @@ const generateVoucherCode = () => {
     return `HEXP-${randomNum}`;
 };
 
+const extractFirstValidUrl = (raw?: unknown): string => {
+    if (!raw) return '';
+    const str = String(raw).trim();
+    if (!str || str.toLowerCase() === 'null' || str.toLowerCase() === 'undefined') {
+        return '';
+    }
+    const candidates = str.split(/\s+/);
+    for (const part of candidates) {
+        if (/^(https?:\/\/|\/|data:image\/)/i.test(part)) {
+            return part;
+        }
+    }
+    return '';
+};
+
 interface CombinedCouponItem {
     id: string;
     businessId: string;
@@ -35,6 +50,21 @@ const CouponCard: React.FC<{ coupon: CombinedCouponItem; business: any }> = ({ c
     const { language } = useAppContext();
     const t = (es: string, en: string) => (language === 'es' ? es : en);
     const [redeeming, setRedeeming] = useState(false);
+    const [imgFailed, setImgFailed] = useState(false);
+
+    const cardImage = useMemo(() => {
+        return (
+            extractFirstValidUrl(coupon.flyerUrl) ||
+            extractFirstValidUrl(business?.photos?.[0]) ||
+            extractFirstValidUrl(business?.imagen_url) ||
+            extractFirstValidUrl(business?.logo_url) ||
+            ''
+        );
+    }, [coupon.flyerUrl, business]);
+
+    useEffect(() => {
+        setImgFailed(false);
+    }, [cardImage]);
 
     const isExpiringSoon = () => {
         if (!coupon.expiryDate) return false;
@@ -126,13 +156,6 @@ const CouponCard: React.FC<{ coupon: CombinedCouponItem; business: any }> = ({ c
         window.open(`https://wa.me/${numeroWhatsApp}?text=${mensaje}`, '_blank');
     };
 
-    const cardImage =
-        coupon.flyerUrl ||
-        business?.photos?.[0] ||
-        business?.imagen_url ||
-        business?.logo_url ||
-        '';
-
     const promoTypeInfo = coupon.promoType ? PROMO_TYPE_LABELS[coupon.promoType] : null;
 
     return (
@@ -142,9 +165,11 @@ const CouponCard: React.FC<{ coupon: CombinedCouponItem; business: any }> = ({ c
             <div className="relative flex flex-col md:flex-row bg-white rounded-[2.5rem] shadow-[0_15px_50px_rgba(0,0,0,0.05)] overflow-hidden border border-slate-100 transition-all hover:border-[#00D4FF]/50 group-hover:scale-[1.01]">
                 <div className="w-full md:w-2/3 p-8 flex flex-col sm:flex-row gap-8 items-center sm:items-start text-center sm:text-left">
                     <div className="relative w-32 h-32 shrink-0 rounded-3xl overflow-hidden border-2 border-slate-100 group-hover:border-[#00D4FF]/40 transition-all duration-500 shadow-inner bg-slate-100">
-                        {cardImage ? (
+                        {cardImage && !imgFailed ? (
                             <img
                                 src={cardImage}
+                                referrerPolicy="no-referrer"
+                                onError={() => setImgFailed(true)}
                                 className="w-full h-full object-cover transition-all"
                                 alt={business?.name || coupon.title}
                             />
@@ -153,7 +178,7 @@ const CouponCard: React.FC<{ coupon: CombinedCouponItem; business: any }> = ({ c
                                 <i className="fas fa-tag text-3xl"></i>
                             </div>
                         )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none"></div>
                         {coupon.discountLabel && (
                             <span className="absolute bottom-2 left-2 right-2 bg-[#00D4FF] text-white text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg text-center shadow">
                                 {coupon.discountLabel}
@@ -318,7 +343,6 @@ const CouponsPage: React.FC = () => {
 
                 setMerchantPromotions(mapped);
 
-                // Resuelve datos de negocios que puedan no estar en el catálogo local de AppContext
                 const missingUuidIds = Array.from(
                     new Set(
                         mapped
@@ -344,9 +368,11 @@ const CouponsPage: React.FC = () => {
                         const extraMap: Record<string, any> = {};
                         for (const biz of extraBusinesses) {
                             const photos = [
-                                biz.imagen_url,
-                                ...(Array.isArray(biz.gallery_urls) ? biz.gallery_urls : []),
-                                biz.logo_url,
+                                extractFirstValidUrl(biz.imagen_url),
+                                ...(Array.isArray(biz.gallery_urls)
+                                    ? biz.gallery_urls.map(extractFirstValidUrl)
+                                    : []),
+                                extractFirstValidUrl(biz.logo_url),
                             ].filter(Boolean);
                             extraMap[String(biz.id)] = {
                                 id: String(biz.id),
