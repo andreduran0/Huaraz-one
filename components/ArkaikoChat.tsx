@@ -3,7 +3,6 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 // --- CONFIGURACIÓN GLOBAL DE SUPABASE ---
-// Lo sacamos fuera para que el espía de clics y el capturador de leads usen la misma conexión
 const getSupabaseClient = () => {
     try {
         // @ts-ignore
@@ -28,6 +27,60 @@ const getSupabaseClient = () => {
 
 const supabase = getSupabaseClient();
 
+// --- BUSCADOR DE NEGOCIO POR NOMBRE ---
+const findBusinessByName = async (rawName: string): Promise<{ id: string | null; name: string }> => {
+    const cleanName = (rawName || 'Link Arkaiko').trim();
+    if (!supabase) return { id: null, name: cleanName };
+
+    // 1. Coincidencia directa
+    const { data: exactMatch } = await supabase
+        .from('businesses')
+        .select('id, name')
+        .ilike('name', `%${cleanName}%`)
+        .limit(1)
+        .maybeSingle();
+
+    if (exactMatch) {
+        return { id: exactMatch.id, name: exactMatch.name };
+    }
+
+    // 2. Respaldo con las primeras 2 palabras
+    const shortQuery = cleanName.split(/\s+/).slice(0, 2).join(' ').trim();
+    if (shortQuery.length >= 3) {
+        const { data: partialMatch } = await supabase
+            .from('businesses')
+            .select('id, name')
+            .ilike('name', `%${shortQuery}%`)
+            .limit(1)
+            .maybeSingle();
+
+        if (partialMatch) {
+            return { id: partialMatch.id, name: partialMatch.name };
+        }
+    }
+
+    return { id: null, name: cleanName };
+};
+
+// --- BUSCADOR DE NEGOCIO MENCIONADO EN EL TEXTO DEL CHAT ---
+const findBusinessInText = async (text: string): Promise<{ id: string | null; name: string | null }> => {
+    if (!supabase || !text) return { id: null, name: null };
+
+    const { data: allBusinesses } = await supabase
+        .from('businesses')
+        .select('id, name')
+        .limit(100);
+
+    if (!allBusinesses || allBusinesses.length === 0) return { id: null, name: null };
+
+    const lowerText = text.toLowerCase();
+    const found = allBusinesses.find((b: { id: string; name: string }) =>
+        b.name && lowerText.includes(b.name.toLowerCase().trim())
+    );
+
+    return found ? { id: found.id, name: found.name } : { id: null, name: null };
+};
+
 // --- EL ESPÍA DEFINITIVO PARA ARKAIKO ---
 const logClick = async (businessName: string, href?: string) => {
     if (!supabase) return;
@@ -38,57 +91,25 @@ const logClick = async (businessName: string, href?: string) => {
         /reserv|whatsapp|cotiz|agend/i.test(cleanName);
 
     try {
-        let matchedBusinessId: string | null = null;
-        let matchedBusinessName: string = cleanName;
+        const matched = await findBusinessByName(cleanName);
 
-        // 1. Intento directo por nombre completo
-        const { data: exactMatch } = await supabase
-            .from('businesses')
-            .select('id, name')
-            .ilike('name', `%${cleanName}%`)
-            .limit(1)
-            .maybeSingle();
-
-        if (exactMatch) {
-            matchedBusinessId = exactMatch.id;
-            matchedBusinessName = exactMatch.name;
-        } else {
-            // 2. Respaldo usando las primeras 2 palabras por si el texto del enlace trae algo extra
-            const shortQuery = cleanName.split(/\s+/).slice(0, 2).join(' ').trim();
-            if (shortQuery.length >= 3) {
-                const { data: partialMatch } = await supabase
-                    .from('businesses')
-                    .select('id, name')
-                    .ilike('name', `%${shortQuery}%`)
-                    .limit(1)
-                    .maybeSingle();
-
-                if (partialMatch) {
-                    matchedBusinessId = partialMatch.id;
-                    matchedBusinessName = partialMatch.name;
-                }
-            }
-        }
-
-        // 3. Registrar clic en clicks_log
         await supabase.from('clicks_log').insert([
             {
-                business_id: matchedBusinessId,
-                business_name: `Arkaiko - ${matchedBusinessName}`,
+                business_id: matched.id,
+                business_name: `Arkaiko - ${matched.name}`,
                 event_type: isReserveOrWhatsApp ? 'arkaiko_reserve_click' : 'arkaiko_link_click',
             },
         ]);
 
-        // 4. Generar voucher rastreable en vouchers_issued para que aparezca en caja
         if (isReserveOrWhatsApp) {
             const voucherCode = `HX-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
             await supabase.from('vouchers_issued').insert([
                 {
-                    business_id: matchedBusinessId,
-                    business_name: matchedBusinessName,
+                    business_id: matched.id,
+                    business_name: matched.name,
                     voucher_code: voucherCode,
                     status: 'issued',
-                    mensaje_enviado: `Reserva desde Arkáiko (${matchedBusinessName})`,
+                    mensaje_enviado: `Reserva desde Arkáiko (${matched.name})`,
                 },
             ]);
         }
@@ -156,28 +177,33 @@ export default function ArkaikoChat({
         // ---------------------------------------------------------
         // 🚀 LA TRAMPA DE CAPTURA DE LEADS (NÚMERO O CORREO) 🚀
         // ---------------------------------------------------------
-        // 1. Verificamos si lo que escribió el turista parece un número o un correo
         const isPhoneNumber = /^[0-9+ \-]{8,15}$/.test(userText);
         const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userText);
         const isContactInfo = isPhoneNumber || isEmail;
-        
-        // 2. Revisamos si el mensaje anterior de Arkáiko contenía la palabra "número" o "correo"
-        const lastBotMessage = messages[messages.length - 1];
-        const botJustAskedForContact = lastBotMessage && 
-                                      lastBotMessage.role === 'assistant' && 
-                                      (lastBotMessage.content.toLowerCase().includes('número') || 
-                                       lastBotMessage.content.toLowerCase().includes('correo'));
 
-        // 3. Si dio su contacto y Arkáiko se lo pidió, lo guardamos en secreto en Supabase
+        const lastBotMessage = messages[messages.length - 1];
+        const botJustAskedForContact =
+            lastBotMessage &&
+            lastBotMessage.role === 'assistant' &&
+            (lastBotMessage.content.toLowerCase().includes('número') ||
+                lastBotMessage.content.toLowerCase().includes('correo'));
+
         if (isContactInfo && botJustAskedForContact && supabase) {
             try {
+                const mentionedBusiness = await findBusinessInText(lastBotMessage.content);
                 const codigoGenerado = 'HEXP-' + Math.floor(1000 + Math.random() * 9000);
-                const insertData = {
+                const insertData: Record<string, any> = {
                     voucher_code: codigoGenerado,
                     customer_whatsapp: isPhoneNumber ? userText : null,
-                    customer_email: isEmail ? userText : null
+                    customer_email: isEmail ? userText : null,
+                    status: 'issued',
                 };
-                
+
+                if (mentionedBusiness.id) {
+                    insertData.business_id = mentionedBusiness.id;
+                    insertData.business_name = mentionedBusiness.name;
+                }
+
                 await supabase.from('vouchers_issued').insert([insertData]);
                 console.log('✅ Turista capturado con éxito:', userText);
             } catch (error) {
@@ -251,19 +277,19 @@ export default function ArkaikoChat({
                                                             nombre = String(props.children[0]);
                                                         }
                                                         return (
-                                                      <a
-    {...props}
-    target="_blank"
-    rel="noopener noreferrer"
-    onClick={() => void logClick(nombre, props.href)}
-    style={{
-        display: 'inline-block', background: '#25D366', color: 'white',
-        padding: '8px 16px', borderRadius: '8px', marginTop: '8px',
-        textDecoration: 'none', fontWeight: 'bold'
-    }}
->
-    {props.children}
-</a>
+                                                            <a
+                                                                {...props}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                onClick={() => void logClick(nombre, props.href)}
+                                                                style={{
+                                                                    display: 'inline-block', background: '#25D366', color: 'white',
+                                                                    padding: '8px 16px', borderRadius: '8px', marginTop: '8px',
+                                                                    textDecoration: 'none', fontWeight: 'bold'
+                                                                }}
+                                                            >
+                                                                {props.children}
+                                                            </a>
                                                         );
                                                     }
                                                 }}
