@@ -375,6 +375,28 @@ useEffect(() => {
         );
       }
     })();
+  const { data: promoRows, error: promoError } = await supabase
+      .from('business_promotions')
+      .select('*')
+      .eq('business_id', business.id)
+      .order('created_at', { ascending: false });
+
+    if (!cancelled && !promoError && Array.isArray(promoRows)) {
+      setPromotions(
+        promoRows.map((row: any) => ({
+          id: String(row.id),
+          title: row.title || '',
+          promo_type: row.promo_type || 'descuento',
+          discount_label: row.discount_label || undefined,
+          description: row.description || undefined,
+          terms: row.terms || undefined,
+          valid_until: row.valid_until || undefined,
+          flyer_url: row.flyer_url || undefined,
+          is_active: row.is_active ?? true,
+        }))
+      );
+    }
+  })();
 
     return () => {
       cancelled = true;
@@ -775,12 +797,28 @@ useEffect(() => {
     );
   };
 
-  const handleDeletePromotion = (id: string) => {
-    setPromotions((prev) => prev.filter((promo) => promo.id !== id));
-    if (editingPromotionId === id) {
-      resetPromotionForm();
-    }
-  };
+const handleDeletePromotion = async (id: string) => {
+  setPromotions((prev) => prev.filter((promo) => promo.id !== id));
+  if (editingPromotionId === id) {
+    resetPromotionForm();
+  }
+
+  const supabase = getSupabase();
+  if (!supabase || !id) return;
+
+  const { error } = await supabase
+    .from('business_promotions')
+    .delete()
+    .eq('id', id)
+    .eq('business_id', business.id);
+
+  if (error) {
+    setBanner({
+      type: 'error',
+      text: `No se pudo eliminar la promoción en base de datos: ${error.message}`,
+    });
+  }
+};
   const resetJobForm = () => {
     setEditingJobId(null);
     setNewJobTitle('');
@@ -1098,12 +1136,11 @@ useEffect(() => {
           text: `¡Perfil y ubicación actualizados! Se guardaron ${savedDbGallery.length} foto(s) en galería, ${savedMenuPages.length} página(s) en carta/catálogo y tus pines en ambos mapas.`,
         });
       }
-    } catch {
-      setBanner({ type: 'error', text: 'Error de red al guardar el perfil.' });
-    } finally {
-      setSaving(false);
-    }
-  };
+ } catch (err: any) {
+      setBanner({
+        type: 'error',
+        text: err?.message ? `Error al guardar: ${err.message}` : 'Error de red al guardar el perfil.',
+      });
 
   const activeIsPdf = menuPages.length === 1 && isPdfUrl(menuPages[0]);
 
