@@ -67,11 +67,38 @@ const formatRelativeTime = (isoDate: string): string => {
   if (diffDays < 7) return `Hace ${diffDays} días`;
   return date.toLocaleDateString('es-PE', { day: '2-digit', month: 'short' });
 };
+const parseUtcDate = (isoDate?: string | null): Date | null => {
+  if (!isoDate) return null;
+  const trimmed = isoDate.trim();
+  // Si no termina en Z ni tiene offset (+00, -05:00, etc.), asumimos que viene en UTC desde Supabase
+  const hasTimezone = /([zZ]|[+-]\d{2}(:?\d{2})?)$/.test(trimmed);
+  const normalized = hasTimezone ? trimmed : `${trimmed.replace(' ', 'T')}Z`;
+  const date = new Date(normalized);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+const formatRelativeTime = (isoDate: string): string => {
+  const date = parseUtcDate(isoDate);
+  if (!date) return 'Reciente';
+  const diffMs = Date.now() - date.getTime();
+  const diffMin = Math.floor(diffMs / 60000);
+  if (diffMin < 1) return 'Hace un momento';
+  if (diffMin < 60) return `Hace ${diffMin} min`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `Hace ${diffHours} h`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return 'Ayer';
+  if (diffDays < 7) return `Hace ${diffDays} días`;
+  return date.toLocaleDateString('es-PE', {
+    timeZone: 'America/Lima',
+    day: '2-digit',
+    month: 'short',
+  });
+};
 
 const formatDateTime = (isoDate?: string | null): string => {
-  if (!isoDate) return '—';
-  const date = new Date(isoDate);
-  if (Number.isNaN(date.getTime())) return '—';
+  const date = parseUtcDate(isoDate);
+  if (!date) return '—';
   return date.toLocaleString('es-PE', {
     timeZone: 'America/Lima',
     day: '2-digit',
