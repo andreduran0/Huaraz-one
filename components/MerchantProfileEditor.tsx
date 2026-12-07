@@ -2556,4 +2556,3 @@ const handleDeletePromotion = async (id: string) => {
     </form>
   );
 };
-
