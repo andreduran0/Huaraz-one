@@ -374,29 +374,29 @@ useEffect(() => {
           }))
         );
       }
-    })();
-  const { data: promoRows, error: promoError } = await supabase
-      .from('business_promotions')
-      .select('*')
-      .eq('business_id', business.id)
-      .order('created_at', { ascending: false });
 
-    if (!cancelled && !promoError && Array.isArray(promoRows)) {
-      setPromotions(
-        promoRows.map((row: any) => ({
-          id: String(row.id),
-          title: row.title || '',
-          promo_type: row.promo_type || 'descuento',
-          discount_label: row.discount_label || undefined,
-          description: row.description || undefined,
-          terms: row.terms || undefined,
-          valid_until: row.valid_until || undefined,
-          flyer_url: row.flyer_url || undefined,
-          is_active: row.is_active ?? true,
-        }))
-      );
-    }
-  })();
+      const { data: promoRows, error: promoError } = await supabase
+        .from('business_promotions')
+        .select('*')
+        .eq('business_id', business.id)
+        .order('created_at', { ascending: false });
+
+      if (!cancelled && !promoError && Array.isArray(promoRows)) {
+        setPromotions(
+          promoRows.map((row: any) => ({
+            id: String(row.id),
+            title: row.title || '',
+            promo_type: row.promo_type || 'descuento',
+            discount_label: row.discount_label || undefined,
+            description: row.description || undefined,
+            terms: row.terms || undefined,
+            valid_until: row.valid_until || undefined,
+            flyer_url: row.flyer_url || undefined,
+            is_active: row.is_active ?? true,
+          }))
+        );
+      }
+    })(); // 👈 El cierre va aquí, al final de ambas consultas
 
     return () => {
       cancelled = true;
