@@ -67,10 +67,12 @@ const formatRelativeTime = (isoDate: string): string => {
   return date.toLocaleDateString('es-PE', { day: '2-digit', month: 'short' });
 };
 
-const formatDateTime = (isoDate: string): string => {
+const formatDateTime = (isoDate?: string | null): string => {
+  if (!isoDate) return '—';
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return '—';
   return date.toLocaleString('es-PE', {
+    timeZone: 'America/Lima',
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
