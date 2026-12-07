@@ -82,10 +82,15 @@ const formatRelativeTime = (isoDate: string): string => {
 };
 
 const formatDateTime = (isoDate?: string | null): string => {
-  const date = parseUtcDate(isoDate);
-  if (!date) return '—';
+  if (!isoDate) return '—';
+  const trimmed = isoDate.trim();
+  // Si trae zona horaria (Z, +00, -05:00, etc.), lo convertimos a America/Lima
+  const hasTimezone = /([zZ]|[+-]\d{2}(:?\d{2})?)$/.test(trimmed);
+  const date = new Date(hasTimezone ? trimmed : trimmed.replace(' ', 'T'));
+  if (Number.isNaN(date.getTime())) return '—';
+
   return date.toLocaleString('es-PE', {
-    timeZone: 'America/Lima',
+    ...(hasTimezone ? { timeZone: 'America/Lima' } : {}),
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
