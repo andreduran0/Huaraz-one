@@ -374,6 +374,27 @@ useEffect(() => {
           }))
         );
       }
+        const { data: eventRows, error: eventError } = await supabase
+        .from('business_events')
+        .select('*')
+        .eq('business_id', business.id)
+        .order('start_date', { ascending: true });
+
+      if (!cancelled && !eventError && Array.isArray(eventRows)) {
+        setEvents(
+          eventRows.map((row: any) => ({
+            id: String(row.id),
+            title: row.title || '',
+            event_type: row.event_type || 'festividad',
+            start_date: row.start_date || '',
+            end_date: row.end_date || undefined,
+            start_time: row.start_time || undefined,
+            description: row.description || undefined,
+            flyer_url: row.flyer_url || undefined,
+            is_active: row.is_active ?? true,
+          }))
+        );
+      }
 
       const { data: promoRows, error: promoError } = await supabase
         .from('business_promotions')
@@ -723,12 +744,28 @@ useEffect(() => {
     );
   };
 
-  const handleDeleteEvent = (id: string) => {
-    setEvents((prev) => prev.filter((ev) => ev.id !== id));
-    if (editingEventId === id) {
-      resetEventForm();
-    }
-  };
+const handleDeleteEvent = async (id: string) => {
+  setEvents((prev) => prev.filter((ev) => ev.id !== id));
+  if (editingEventId === id) {
+    resetEventForm();
+  }
+
+  const supabase = getSupabase();
+  if (!supabase || !id) return;
+
+  const { error } = await supabase
+    .from('business_events')
+    .delete()
+    .eq('id', id)
+    .eq('business_id', business.id);
+
+  if (error) {
+    setBanner({
+      type: 'error',
+      text: `No se pudo eliminar el evento en base de datos: ${error.message}`,
+    });
+  }
+};
   const resetPromotionForm = () => {
     setEditingPromotionId(null);
     setNewPromoTitle('');
