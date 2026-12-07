@@ -52,21 +52,6 @@ const formatSoles = (amount: number): string => {
     maximumFractionDigits: 0,
   }).format(amount);
 };
-
-const formatRelativeTime = (isoDate: string): string => {
-  const date = new Date(isoDate);
-  if (Number.isNaN(date.getTime())) return 'Reciente';
-  const diffMs = Date.now() - date.getTime();
-  const diffMin = Math.floor(diffMs / 60000);
-  if (diffMin < 1) return 'Hace un momento';
-  if (diffMin < 60) return `Hace ${diffMin} min`;
-  const diffHours = Math.floor(diffMin / 60);
-  if (diffHours < 24) return `Hace ${diffHours} h`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays === 1) return 'Ayer';
-  if (diffDays < 7) return `Hace ${diffDays} días`;
-  return date.toLocaleDateString('es-PE', { day: '2-digit', month: 'short' });
-};
 const parseUtcDate = (isoDate?: string | null): Date | null => {
   if (!isoDate) return null;
   const trimmed = isoDate.trim();
