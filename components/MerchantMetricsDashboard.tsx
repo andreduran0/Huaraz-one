@@ -422,7 +422,10 @@ export const MerchantMetricsDashboard: React.FC = () => {
   }, [vouchers, voucherSearch, voucherFilter]);
 
   const periodMeta = PERIOD_OPTIONS.find((p) => p.key === period) || PERIOD_OPTIONS[1];
-  const totalReservationIntents = metrics.detail_reserve_click + metrics.arkaiko_reserve_click;
+  const totalReservationIntents =
+    metrics.detail_reserve_click +
+    metrics.arkaiko_reserve_click +
+    metrics.promotion_click;
   const estimatedReturn = totalReservationIntents * avgTicket;
   const midFunnelInterested = metrics.promotion_click + metrics.arkaiko_reserve_click;
 
@@ -752,12 +755,12 @@ export const MerchantMetricsDashboard: React.FC = () => {
                       en ventas potenciales
                     </span>
                   </div>
-                  <p className="text-sm text-slate-600">
+                <p className="text-sm text-slate-600">
                     Calculado con{' '}
                     <strong className="font-bold text-slate-900 tabular-nums">
-                      {totalReservationIntents} intenciones de reserva
+                      {totalReservationIntents} intenciones de compra/reserva
                     </strong>{' '}
-                    ({metrics.detail_reserve_click} desde tu ficha + {metrics.arkaiko_reserve_click} recomendadas por Arkáiko)
+                    ({metrics.detail_reserve_click} desde tu ficha + {metrics.arkaiko_reserve_click} por Arkáiko + {metrics.promotion_click} en promociones)
                     multiplicadas por tu consumo promedio.
                   </p>
                 </div>
