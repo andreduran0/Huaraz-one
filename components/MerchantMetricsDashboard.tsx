@@ -23,6 +23,7 @@ interface VoucherIssuedRow {
   voucher_code: string | null;
   status: string | null;
   created_at: string;
+  redeemed_at?: string | null;
   customer_whatsapp: string | null;
   customer_email: string | null;
   mensaje_enviado: string | null;
@@ -253,7 +254,7 @@ export const MerchantMetricsDashboard: React.FC = () => {
         supabase
           .from('vouchers_issued')
           .select(
-            'id, business_id, business_name, voucher_code, status, created_at, customer_whatsapp, customer_email, mensaje_enviado'
+            'id, business_id, business_name, voucher_code, status, created_at, redeemed_at,customer_whatsapp, customer_email, mensaje_enviado'
           )
           .eq('business_id', businessId)
           .order('created_at', { ascending: false }),
@@ -1138,8 +1139,10 @@ export const MerchantMetricsDashboard: React.FC = () => {
                             >
                               {isRedeemed ? 'Canjeado' : 'Emitido · Por canjear'}
                             </span>
-                            <span className="text-xs text-slate-400 tabular-nums">
-                              {formatDateTime(voucher.created_at)}
+                        <span className="text-xs text-slate-400 tabular-nums">
+                              {isRedeemed && voucher.redeemed_at
+                                ? `Canjeado: ${formatDateTime(voucher.redeemed_at)}`
+                                : `Emitido: ${formatDateTime(voucher.created_at)}`}
                             </span>
                           </div>
                           {(voucher.mensaje_enviado || contactLabel) && (
