@@ -29,13 +29,52 @@ const getSupabaseClient = () => {
 const supabase = getSupabaseClient();
 
 // --- EL ESPÍA DEFINITIVO PARA ARKAIKO ---
-const logClick = async (businessName: string) => {
-    if (supabase) {
-        try {
-            await supabase.from('clicks_log').insert([{ business_name: businessName }]);
-        } catch (err) {
-            console.error("Error silencioso del espía:", err);
+const logClick = async (businessName: string, href?: string) => {
+    if (!supabase) return;
+
+    const cleanName = (businessName || 'Link Arkaiko').trim();
+    const isReserveOrWhatsApp =
+        Boolean(href && (href.includes('wa.me') || href.includes('whatsapp'))) ||
+        /reserv|whatsapp|cotiz|agend/i.test(cleanName);
+
+    try {
+        await supabase.from('clicks_log').insert([
+            {
+                business_name: `Arkaiko - ${cleanName}`,
+                event_type: isReserveOrWhatsApp ? 'arkaiko_reserve_click' : 'arkaiko_link_click',
+            },
+        ]);
+
+        if (isReserveOrWhatsApp) {
+            let matchedBusinessId: string | null = null;
+            let matchedBusinessName: string = cleanName;
+
+            const { data: matchedBusiness } = await supabase
+                .from('businesses')
+                .select('id, name')
+                .ilike('name', `%${cleanName}%`)
+                .limit(1)
+                .maybeSingle();
+
+            if (matchedBusiness) {
+                matchedBusinessId = matchedBusiness.id;
+                matchedBusinessName = matchedBusiness.name;
+            }
+
+            const voucherCode = `HX-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+
+            await supabase.from('vouchers_issued').insert([
+                {
+                    business_id: matchedBusinessId,
+                    business_name: matchedBusinessName,
+                    voucher_code: voucherCode,
+                    status: 'issued',
+                    mensaje_enviado: `Reserva desde Arkáiko (${cleanName})`,
+                },
+            ]);
         }
+    } catch (err) {
+        console.error("Error silencioso del espía de Arkáiko:", err);
     }
 };
 
@@ -193,19 +232,19 @@ export default function ArkaikoChat({
                                                             nombre = String(props.children[0]);
                                                         }
                                                         return (
-                                                            <a
-                                                                {...props}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                onClick={() => logClick(`Arkaiko - ${nombre}`)}
-                                                                style={{
-                                                                    display: 'inline-block', background: '#25D366', color: 'white',
-                                                                    padding: '8px 16px', borderRadius: '8px', marginTop: '8px',
-                                                                    textDecoration: 'none', fontWeight: 'bold'
-                                                                }}
-                                                            >
-                                                                {props.children}
-                                                            </a>
+                                                      <a
+    {...props}
+    target="_blank"
+    rel="noopener noreferrer"
+    onClick={() => void logClick(nombre, props.href)}
+    style={{
+        display: 'inline-block', background: '#25D366', color: 'white',
+        padding: '8px 16px', borderRadius: '8px', marginTop: '8px',
+        textDecoration: 'none', fontWeight: 'bold'
+    }}
+>
+    {props.children}
+</a>
                                                         );
                                                     }
                                                 }}
