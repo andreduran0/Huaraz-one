@@ -1141,6 +1141,10 @@ const handleDeletePromotion = async (id: string) => {
         type: 'error',
         text: err?.message ? `Error al guardar: ${err.message}` : 'Error de red al guardar el perfil.',
       });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const activeIsPdf = menuPages.length === 1 && isPdfUrl(menuPages[0]);
 
