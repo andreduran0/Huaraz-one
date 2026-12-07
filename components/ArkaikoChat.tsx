@@ -38,38 +38,57 @@ const logClick = async (businessName: string, href?: string) => {
         /reserv|whatsapp|cotiz|agend/i.test(cleanName);
 
     try {
+        let matchedBusinessId: string | null = null;
+        let matchedBusinessName: string = cleanName;
+
+        // 1. Intento directo por nombre completo
+        const { data: exactMatch } = await supabase
+            .from('businesses')
+            .select('id, name')
+            .ilike('name', `%${cleanName}%`)
+            .limit(1)
+            .maybeSingle();
+
+        if (exactMatch) {
+            matchedBusinessId = exactMatch.id;
+            matchedBusinessName = exactMatch.name;
+        } else {
+            // 2. Respaldo usando las primeras 2 palabras por si el texto del enlace trae algo extra
+            const shortQuery = cleanName.split(/\s+/).slice(0, 2).join(' ').trim();
+            if (shortQuery.length >= 3) {
+                const { data: partialMatch } = await supabase
+                    .from('businesses')
+                    .select('id, name')
+                    .ilike('name', `%${shortQuery}%`)
+                    .limit(1)
+                    .maybeSingle();
+
+                if (partialMatch) {
+                    matchedBusinessId = partialMatch.id;
+                    matchedBusinessName = partialMatch.name;
+                }
+            }
+        }
+
+        // 3. Registrar clic en clicks_log
         await supabase.from('clicks_log').insert([
             {
-                business_name: `Arkaiko - ${cleanName}`,
+                business_id: matchedBusinessId,
+                business_name: `Arkaiko - ${matchedBusinessName}`,
                 event_type: isReserveOrWhatsApp ? 'arkaiko_reserve_click' : 'arkaiko_link_click',
             },
         ]);
 
+        // 4. Generar voucher rastreable en vouchers_issued para que aparezca en caja
         if (isReserveOrWhatsApp) {
-            let matchedBusinessId: string | null = null;
-            let matchedBusinessName: string = cleanName;
-
-            const { data: matchedBusiness } = await supabase
-                .from('businesses')
-                .select('id, name')
-                .ilike('name', `%${cleanName}%`)
-                .limit(1)
-                .maybeSingle();
-
-            if (matchedBusiness) {
-                matchedBusinessId = matchedBusiness.id;
-                matchedBusinessName = matchedBusiness.name;
-            }
-
             const voucherCode = `HX-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-
             await supabase.from('vouchers_issued').insert([
                 {
                     business_id: matchedBusinessId,
                     business_name: matchedBusinessName,
                     voucher_code: voucherCode,
                     status: 'issued',
-                    mensaje_enviado: `Reserva desde Arkáiko (${cleanName})`,
+                    mensaje_enviado: `Reserva desde Arkáiko (${matchedBusinessName})`,
                 },
             ]);
         }
