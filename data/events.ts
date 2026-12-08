@@ -644,4 +644,14 @@ export const events: Event[] = [
     time: '08:00 p. m.',
     location: 'Hakuna Matata Restobar (Pasaje Jesús Morales 977, Huaraz)'
   },
+  {
+    id: 'hakuna-matata-over-one-rock-2026-12-08',
+    date: '2026-12-08', // Martes
+    dayOfWeek: 'Martes',
+    title: 'Over-One Rock en Vivo',
+    description: 'Noche de clásicos del rock y pop alternativo en vivo con Over-One Rock (Iván en voz y Martín en guitarra) en Hakuna Matata Restobar desde las 8:00 p. m. Habrá sorpresas y regalos. Reservas por WhatsApp al 967 477 268.',
+    type: 'entertainment',
+    time: '08:00 p. m.',
+    location: 'Hakuna Matata Restobar (Pasaje Jesús Morales 977, Huaraz)'
+  },
 ];
