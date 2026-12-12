@@ -654,4 +654,14 @@ export const events: Event[] = [
     time: '08:00 p. m.',
     location: 'Hakuna Matata Restobar (Pasaje Jesús Morales 977, Huaraz)'
   },
+  {
+    id: 'hakuna-matata-tributo-pedro-suarez-vertiz-2026-12-12',
+    date: '2026-12-12', // Sábado
+    dayOfWeek: 'Sábado',
+    title: 'Tributo a Pedro Suárez-Vértiz en Vivo',
+    description: 'Noche de tributo a Pedro Suárez-Vértiz con el imitador oficial de Yo Soy desde Lima, Giorgio Villanova, junto a bandas invitadas en Hakuna Matata Restobar desde las 8:00 p. m. Reservas solo por WhatsApp al 967 477 268.',
+    type: 'entertainment',
+    time: '08:00 p. m.',
+    location: 'Hakuna Matata Restobar (Pasaje Jesús Morales 977, Huaraz)'
+  },
 ];
