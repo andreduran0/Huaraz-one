@@ -2,11 +2,11 @@ import { Coupon } from '../types';
 
 export const coupons: Coupon[] = [
   {
-    id: 'c17_3',
-    businessId: '17',
+    id: '27',
+    businessId: '27',
     title: '2x1 en Pizzas Artesanales',
     description: '¡Escanea en mesa y aprovecha nuestro 2x1 en pizzas artesanales recién horneadas! Ideal para compartir.',
-    code: 'FUSIONPIZZA2X1',
+    code: 'TANTAPIZZA2X1',
     expiryDate: '2027-01-31',
   },
   {
