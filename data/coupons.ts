@@ -2,6 +2,14 @@ import { Coupon } from '../types';
 
 export const coupons: Coupon[] = [
   {
+    id: '28', // Ajusta al siguiente ID correlativo de tu lista
+    businessId: '27', // ID de Shopping Tanta Pizzería
+    title: 'Pizza Familiar Gratis al Reservar Hotel',
+    description: '¡Llévate una pizza familiar completamente GRATIS en Shopping Tanta Pizzería presentando tu reserva confirmada dentro de HuarazExplorer (ej. Hotel Los Inkas)! Válido para consumo en local o recojo.',
+    code: 'TANTAFAMILIAR',
+    expiryDate: '2027-01-31',
+  },
+  {
     id: '27',
     businessId: '27',
     title: '2x1 en Pizzas Artesanales',
