@@ -2,6 +2,22 @@ import { Coupon } from '../types';
 
 export const coupons: Coupon[] = [
   {
+    id: 'c16',
+    businessId: 'vermiel-emolienteria',
+    title: 'Black Friday en Emoliente: 30% de Descuento en Toda la Carta',
+    description: 'Especial de diciembre: disfruta de un 30% de descuento en toda la carta de Vermiel Emolientería para celebrar su Black Friday en emoliente.',
+    code: 'VERMIELBF30',
+    expiryDate: '2026-12-31',
+  },
+  {
+    id: 'c15',
+    businessId: 'vermiel-emolienteria',
+    title: 'Promo de Miércoles: Tradicional + Muffin Banaberry a S/ 10',
+    description: 'Llévate emoliente tradicional más muffin banaberry por solo S/ 10.00. Válido los miércoles (fotos referenciales).',
+    code: 'VERMIELMIERCOLES10',
+    expiryDate: '2026-12-31',
+  },
+  {
     id: '28', // Ajusta al siguiente ID correlativo de tu lista
     businessId: '27', // ID de Shopping Tanta Pizzería
     title: 'Pizza Familiar Gratis al Reservar Hotel',
