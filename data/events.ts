@@ -664,4 +664,14 @@ export const events: Event[] = [
     time: '08:00 p. m.',
     location: 'Hakuna Matata Restobar (Pasaje Jesús Morales 977, Huaraz)'
   },
+  {
+    id: 'hakuna-matata-alex-turner-vs-lenny-kravitz-2026-12-19',
+    date: '2026-12-19', // Sábado
+    dayOfWeek: 'Sábado',
+    title: 'Alex Turner vs. Lenny Kravitz en Vivo',
+    description: 'Noche especial con artistas invitados desde Lima (formato Yo Soy), incluyendo XTK y Britney Rose, en Hakuna Matata Restobar desde las 8:00 p. m. Reservas solo por WhatsApp al 967 477 268.',
+    type: 'entertainment',
+    time: '08:00 p. m.',
+    location: 'Hakuna Matata Restobar (Pasaje Jesús Morales 977, Huaraz)'
+  },
 ];
