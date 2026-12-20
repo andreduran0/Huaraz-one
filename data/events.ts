@@ -674,4 +674,14 @@ export const events: Event[] = [
     time: '08:00 p. m.',
     location: 'Hakuna Matata Restobar (Pasaje Jesús Morales 977, Huaraz)'
   },
+  {
+    id: 'inka-frut-ayelen-esmeralda-2026-12-20',
+    date: '2026-12-20', // Domingo
+    dayOfWeek: 'Domingo',
+    title: 'Música en vivo con Ayelén Esmeralda',
+    description: 'Noche de música en vivo con Ayelén Esmeralda en Inka Frut Huaraz (Samay) desde las 8:00 p. m.',
+    type: 'entertainment',
+    time: '08:00 p. m.',
+    location: 'Inka Frut Huaraz (Parque Ginebra, Huaraz)'
+  },
 ];
