@@ -593,8 +593,24 @@ Nacimos en el corazón de los Andes, en Huaraz, con el propósito de ofrecer una
     phone: '+51 995890102', // Corregido: faltaba la comilla final
     whatsapp: '51995890102', 
     photos: [
-      'https://i.imgur.com/0zNav3f.jpeg',
-      'https://i.imgur.com/OHZ6z3l.jpeg'
+      'https://i.imgur.com/XDN49PH.jpeg',
+      'https://i.imgur.com/AFxPbKB.jpeg',
+       'https://i.imgur.com/lv63XwJ.jpeg',
+      'https://i.imgur.com/iN2wMad.jpeg',
+       'https://i.imgur.com/EM9cYG9.jpeg',
+      'https://i.imgur.com/5hGD0DD.jpeg',
+       'https://i.imgur.com/q6V271B.jpeg',
+      'https://i.imgur.com/DFi3RUc.jpeg',
+       'https://i.imgur.com/fblwxm7.jpeg',
+      'https://i.imgur.com/UBkzdkD.jpeg',
+       'https://i.imgur.com/fhl6ZFM.jpeg',
+      'https://i.imgur.com/RUyCcgN.jpeg',
+       'https://i.imgur.com/5oohgXN.jpeg',
+      'https://i.imgur.com/K7g8ykh.jpeg',
+       'https://i.imgur.com/04WOz5s.jpeg',
+      'https://i.imgur.com/1HgKxC2.jpeg',
+       'https://i.imgur.com/XdyavjD.jpeg',
+      'https://i.imgur.com/nVjmMuR.jpeg'
     ],
     menuImages: [
       'https://i.imgur.com/OHZ6z3l.jpeg'
