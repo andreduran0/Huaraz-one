@@ -684,4 +684,14 @@ export const events: Event[] = [
     time: '08:00 p. m.',
     location: 'Inka Frut Huaraz (Parque Ginebra, Huaraz)'
   },
+  {
+    id: 'hakuna-matata-rock-fest-2026-12-26',
+    date: '2026-12-26', // Sábado
+    dayOfWeek: 'Sábado',
+    title: 'Rock Fest en Vivo - Invitada Especial: Britney Rose',
+    description: '¡Rock, actitud y energía sin límites! Noche de Rock Fest en Hakuna Matata Restobar con la invitada especial Britney Rose desde las 8:00 p. m. Entrada libre para todos. Reservas solo por WhatsApp al 967 477 268.',
+    type: 'entertainment',
+    time: '08:00 p. m.',
+    location: 'Hakuna Matata Restobar (Pasaje Jesús Morales 977, Huaraz)'
+  },
 ];
